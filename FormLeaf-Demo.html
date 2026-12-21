@@ -1,0 +1,583 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<title>轻填 · 本地体验</title>
+<style>*{box-sizing:border-box}
+:root{--ink:#153631;--muted:#5e736f;--accent:#086653;--line:#d9e5e0;--tint:#e4f5ed;--paper:#f4f7f5}
+body{margin:0;color:var(--ink);background:var(--paper);font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,input[type=checkbox]{cursor:pointer}
+button{border:0;background:none;font-weight:600;border-radius:9px;padding:9px 14px}
+button:disabled{opacity:.55;cursor:default}
+button:hover:not(:disabled){filter:brightness(.94)}
+.primary{background:var(--accent);color:white}
+.soft{background:#ebf1ee;color:#37564f}
+input,textarea,select{background:white;border:1px solid #cddbd6;border-radius:8px;padding:8px 10px;min-width:0;width:100%}
+input::placeholder,textarea::placeholder{color:#849791}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid #4cb695;outline-offset:1px}
+input[type=checkbox]{width:17px;height:17px;flex:none;accent-color:var(--accent);margin:6px 0}
+header,.logo,.controls,.line,#origin,.toolbar,.demoNav,.formTitle{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{background:white;border-bottom:1px solid var(--line);padding:14px 20px}
+.logo{font-size:19px;gap:8px;justify-content:flex-start}
+.word{color:var(--muted);font-weight:500;font-size:14px}
+.leaf{background:var(--accent);display:inline-block;width:24px;height:24px;border-radius:65% 10% 65% 10%;position:relative}
+.leaf:after{content:"";position:absolute;left:4px;top:12px;width:16px;height:2px;transform:rotate(-45deg);background:#b7f3be}
+.popup{width:404px;background:white;font-size:13px}
+.popup header{padding:11px 16px}
+.popup main{padding:0 16px}
+#origin{padding:12px 0 0}
+#origin strong{overflow-wrap:anywhere}
+#origin select,.toolbar select,.line select{width:auto;max-width:50%;font-size:13px;padding:5px 6px}
+.summary{padding:14px 0}
+.summary strong{font-size:16px}
+.status,.dim,footer,.empty{color:var(--muted);font-size:12px}
+.empty{padding:20px 0;font-size:14px}
+.list{max-height:320px;overflow:auto;scrollbar-width:thin}
+.row{display:flex;align-items:flex-start;gap:11px;padding:10px 6px;border-top:1px solid var(--line)}
+.chosen{background:#f3faf6}
+.body{flex:1;min-width:0}
+.fieldLabel{font-weight:600;cursor:pointer;overflow-wrap:anywhere}
+.line select{max-width:45%;font-size:12px}
+.output{color:var(--accent);overflow-wrap:anywhere;white-space:pre-wrap;font-size:13px;margin-top:2px}
+.output.dim{color:var(--muted)}
+.controls{padding:13px 0 10px;border-top:1px solid var(--line)}
+.controls .primary{flex:1}
+footer{text-align:center;padding:2px 0 12px}
+.settings main{max-width:860px;padding:20px;margin:auto}
+h1,h2,p{margin:0 0 12px}
+h1{font-size:30px;line-height:1.35;letter-spacing:-.5px}
+h2{font-size:18px}
+p{color:var(--muted)}
+.notice{border-left:3px solid #c79445;padding:7px 12px;background:#fffaee;color:#83561f;font-size:13px}
+.toolbar{position:sticky;top:0;background:var(--paper);padding:12px 0;z-index:1}
+.toolbar select{font-size:15px;padding:7px}
+#message{margin-left:auto;color:var(--accent)}
+.box{padding:24px;background:white;border:1px solid var(--line);border-radius:16px;margin-bottom:18px;box-shadow:0 4px 12px #1f4c3a04}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid label,.grid fieldset{display:block;min-width:0;font-size:13px;font-weight:600;color:#395852}
+.grid input,.grid select,.grid textarea{margin-top:5px;font-size:14px;font-weight:400;color:var(--ink)}
+.grid .wide{grid-column:1/-1}
+.rule{padding:16px 0;border-top:1px solid var(--line);display:grid;gap:10px}
+.rule label{display:grid;gap:4px}
+.rule button{justify-self:end}
+[hidden]{display:none!important}
+.links,.actions,.version,.remember,.mapping{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.links{padding:0 0 18px;gap:20px}
+.links a,.remembered,.remember,#feedback{color:var(--accent)}
+.box{scroll-margin-top:76px}
+.mapping{justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.remember{cursor:pointer;gap:6px;font-size:12px}
+.remember input[type=checkbox]{width:14px;height:14px}
+#feedback{margin:12px 0 0}
+#versions{margin-bottom:12px}
+#message{overflow-wrap:anywhere}
+.toolbar{flex-wrap:wrap}
+.rule textarea{resize:vertical}
+@media(max-width:580px){.grid{grid-template-columns:1fr}.box{padding:16px}}
+
+.demo header{padding:16px max(5%,calc(50% - 560px))}
+.demo main{margin:32px auto;padding:0 20px;max-width:1160px}
+.badge{font-size:12px;color:var(--accent);padding:4px 10px;border-radius:15px;background:var(--tint)}
+.demoNav{margin:22px 0 16px;flex-wrap:wrap}
+.tabs{padding:4px;background:#e4ece8;border-radius:12px;display:flex;gap:2px;flex-wrap:wrap}
+.tabs button{padding:8px 14px;color:#536963}
+.tabs .current{color:var(--accent);background:white;box-shadow:0 2px 4px #0001}
+.stage{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(340px,1fr);gap:20px;align-items:start}
+.formTitle{margin-bottom:20px;align-items:flex-start}
+.formTitle h2{margin:0}
+.demo fieldset{margin:0;border:0;padding:0}
+.demo legend{padding:0}
+.segments{display:flex;gap:8px;align-items:center}
+.demo [data-filled]{background:#effaf2;border-color:#68b293}
+.demo .list{max-height:420px}
+.demo aside{position:sticky;top:15px}
+.demo aside h2{margin:0}
+.demo .box{min-width:0}
+.demo .notes{font-size:13px}
+@media(max-width:810px){.stage{grid-template-columns:1fr}.demo main{margin-top:20px}.tabs button{font-size:13px;padding:7px}.demo aside{position:static}}
+</style><body class="demo"><header><span class="badge">离线体验 · 虚构资料</span></header>
+<main><h1>先预览，再填表</h1><p>选择一份示例表单，核对勾选内容后点「填入」。绿色底色标出刚写入的栏位。</p>
+<div class="demoNav"><nav class="tabs"></nav><button id="reset" class="soft">重置示例</button></div>
+<div class="stage"><section class="box"><div class="formTitle"><h2 id="formName"></h2><span class="badge">模拟页面</span></div>
+<form id="target" class="grid" autocomplete="off"></form></section>
+<aside class="box"><h2>填写预览</h2><div id="panel"></div></aside></div>
+<p class="notes">体验 v0.2 网站规则时，手动选一项资料，勾选“记住”并填入，再点“重置示例”。规则仅在本次演示中保留，刷新即清空。演示不联网、不提交。</p></main>
+<script>'use strict';
+// Only explicit aliases are matched. Never infer readings, translations or dates.
+const sections = [
+ ['姓名', [
+  ['family','姓','姓|苗字|姓氏|family name|last name|surname','林'],
+  ['given','名','名|名字（名）|given name|first name|forename','澄'],
+  ['full','中文或日文全名','姓名|氏名|お名前|名前|氏名漢字|姓名中文|中文姓名|真实姓名|漢字氏名|氏名全角|氏名全角漢字','林 澄'],
+  ['romanFamily','英文姓','姓ローマ字|英文姓|姓英文|family name roman','Lin'],
+  ['romanGiven','英文名（不含姓）','名ローマ字|名英文|given name roman','Cheng'],
+  ['roman','英文全名','英文姓名|英文全名|英文名|氏名ローマ字|ローマ字氏名|氏名英字|english name|full name|your name|name','Cheng Lin'],
+  ['sei','姓 · 片假名','セイ|姓カナ|姓フリガナ|フリガナ姓|カナ姓|姓全角カナ','リン'],
+  ['mei','名 · 片假名','メイ|名カナ|名フリガナ|フリガナ名|カナ名|名全角カナ','チョウ'],
+  ['kana','全名 · 片假名','フリガナ|氏名カナ|カナ氏名|氏名フリガナ|お名前カナ|カタカナ|氏名全角カナ|フリガナ全角カタカナ','リン チョウ'],
+  ['hira','全名 · 平假名','ふりがな|氏名ふりがな|氏名かな|おなまえ|氏名ひらがな','りん ちょう']
+ ]],
+ ['联系方式', [
+  ['email','常用邮箱','邮箱|电子邮箱|电子邮件|邮箱地址|常用邮箱|联系邮箱|电子邮件地址|メール|メールアドレス|連絡先メールアドレス|メールアドレス確認用|メールアドレス再入力|email|email address|confirm email|your email|your email address','lin@example.com'],
+  ['phone','联系电话','电话|电话号|联系电话|手机|手机号|手机号码|移动电话|电话号码|電話番号|携帯電話|携帯電話番号|携帯番号|連絡先電話番号|tel|mobile|mobile number|mobile phone|phone|phone number|telephone|telephone number','090-0000-0000'],
+  ['zip','邮编','邮编|邮政编码|郵便番号|現住所郵便番号|zip|zip code|postal code|postcode','100-0000'],
+  ['region','省份 / 都道府县','省份|省|都道府県|現住所都道府県|state|province|state province','東京都'],
+  ['city','城市 / 市区町村','城市|市|市区町村|現住所市区町村|市区郡|city|town city','千代田区'],
+  ['line1','街道及门牌号','街道地址|番地|町名番地|町名番地等|address line 1|street address','見本町1-2-3'],
+  ['line2','楼名及房间号','建物名|建物名部屋番号|マンション名部屋番号|address line 2|apartment','サンプル 101'],
+  ['address','完整地址','详细地址|联系地址|现住址|通讯地址|地址|住址|住所|現住所|ご住所|address|full address|mailing address','東京都千代田区見本町1-2-3 サンプル 101']
+ ]],
+ ['教育背景与工作', [
+  ['school','学校','学校|学校名|院校|院校名称|毕业院校|就读院校|所在学校|学校名称|大学|大学名|大学院名|school|school name|university|university name|school university|institution|college university','示例大学'],
+  ['dept','院系 / 研究科','院系|学院|院系名称|研究科|研究科名|学部|学部名|学部研究科|所属研究科|department|faculty','材料学院'],
+  ['major','专业 / 专攻','专业|专业名称|所学专业|専攻|専攻名|学科|学科名|学科専攻|major|field of study','材料科学'],
+  ['lab','实验室','实验室|研究室|研究室名|所属研究室|ゼミ研究室|lab|laboratory','薄膜研究室'],
+  ['degree','学历 / 学位','学历|最高学历|学位|学位名称|最終学歴|学位区分|degree|highest degree','硕士'],
+  ['grad','毕业年月','毕业年月|毕业时间|预计毕业时间|卒業年月|卒業予定年月|卒業修了予定年月|修了予定年月|graduation date|expected graduation date','2028-03'],
+  ['gradY','毕业年','毕业年份|毕业年|卒業年|卒業予定年|graduation year|year of graduation',''],
+  ['gradM','毕业月','毕业月份|卒業月|卒業予定月|graduation month',''],
+  ['company','当前公司','公司|公司名|公司名称|勤務先|勤務先名|会社名|貴社名|company|company name|current employer','示例科技'],
+  ['job','当前职务','职务|当前职位|役職|職種名|job title|current job title','Research assistant'],
+  ['web','个人主页','个人网站|个人主页|ポートフォリオ|portfolio|portfolio url|personal website|website','https://example.com/'],
+  ['linkedin','LinkedIn','linkedin|linkedin profile|linkedin url|linkedin profile url','https://www.linkedin.com/in/example']
+ ]],
+ ['常用段落 · 每次手动勾选', [
+  ['research','研究概要','研究内容|研究方向|研究概要|研究テーマ|研究課題|research summary|research topic','研究薄膜生长条件对材料性质的影响。'],
+  ['intro','自我介绍','自我介绍|自己紹介|自己pr|自我评价|about me|personal statement','我喜欢把实验记录整理成可复用的分析工具。']
+ ]]
+];
+const fields = sections.flatMap(s=>s[1]);
+const titles = Object.fromEntries(fields.map(([k,title])=>[k,title]));
+const sample = Object.fromEntries(fields.map(([k,,,v])=>[k,v]));
+const ac = {'given-name':'given','family-name':'family',name:'full',email:'email',tel:'phone','postal-code':'zip','address-level1':'region','address-level2':'city','address-line1':'line1','address-line2':'line2',organization:'company','organization-title':'job'};
+const norm = s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s＊*:：·・()（）【】[\]<>_./／\-、，,]/gu,'');
+const aliases = new Map(fields.flatMap(([key,,names])=>names.split('|').map(s=>[norm(s),key])));
+function clean(s){
+ return String(s||'').normalize('NFKC').trim()
+ .replace(/(?:\(|【|\[)?(?:必須|必填项?|必填|任意|选填|required|optional)(?:\)|】|\])?/gi,'')
+ .replace(/^[\d.、\s*]+/,'').trim();
+}
+function labelKey(s) {
+ const str=clean(s).replace(/[(（](?:半角英数字|半角数字|半角|ハイフンなし|ハイフン不要|不含横线|digits only|\d+\s*字以[内下])\)/gi,'');
+ return aliases.get(norm(str));
+}
+const blocked=/password|passcode|secret|pin\b|cvv|cvc|credit.?card|card.?number|bank|otp|one.time|verification|captcha|passport|social.?security|national.?id|tax.?id|ssn\b|验证码|确认码|密码|证件|护照|身份[証证]|银行|卡号|口座|暗証|カード番号|マイナンバー|認証|パスワード|緊急|帰省|保護者|家族|紧急|备用|推荐人|监护人|emergency|referee|reference contact|guardian|secondary|billing|shipping/i;
+function identify(d){
+ if(d.partial||blocked.test([d.label,d.name,d.id,d.hint,d.auto,d.context,d.guard].join(' ')))return null;
+ const label=clean(d.label), native=ac[d.auto];
+ let key=labelKey(label);
+ if(d.part && ['phone','zip'].includes(d.groupKey)) key=d.groupKey;
+ if(!key && !label) key=labelKey(d.hint)||native||labelKey(d.name)||labelKey(d.id)||({email:'email',tel:'phone'}[d.type]);
+ if(!key)return {key:'',reason:'未匹配'};
+ if(/^[\x00-\x7F]+$/.test(label||d.lang||'') && ((label&&/[a-z]/i.test(label))||(!label&&/^en/i.test(d.lang)))){
+  key=({given:'romanGiven',family:'romanFamily',full:'roman'})[key]||key;
+ }
+ if(native && native!==key && !({roman:'full',romanFamily:'family',romanGiven:'given',sei:'family',mei:'given',kana:'full',hira:'full'}[key]===native)) return {key:'',reason:'标注冲突'};
+ return {key,reason:d.part?'分栏':label?'题目匹配':'网页属性'};
+}
+function propose(d,key,p){
+ let v=String(p[key]||'').trim();
+ const date=String(p.grad||'').match(/^(\d{4})-(0[1-9]|1[0-2])$/);
+ if(key==='gradY'&&date)v=date[1];
+ if(key==='gradM'&&date)v=date[2];
+ if(!v)return {error:'资料未设置'};
+ if(d.part){
+  if(d.groupKey!==key)return {error:'请手动填写分栏'};
+  const digits=v.normalize('NFKC').replace(/[-\s()]/g,'');
+  const sizes=d.sizes;
+  if(!/^\d+$/.test(digits)||digits.length!==sizes.reduce((a,b)=>a+b,0))return {error:'分段长度不符'};
+  const start=sizes.slice(0,d.part-1).reduce((a,b)=>a+b,0);
+  v=digits.slice(start,start+sizes[d.part-1]);
+ }else if(['zip','phone'].includes(key)&&(/ハイフン(なし|不要)|半角数字|不含横线|digits only/i.test(d.label+' '+d.hint)||d.type==='number'||(d.max>0&&v.length>d.max))){
+  v=v.normalize('NFKC').replace(/[-\s()]/g,'');
+ }
+ if(d.type==='month'&&(!date||key!=='grad'))return {error:'需要年月'};
+ const kind=p.custom?.find(item=>item.id===key)?.kind;
+ if(d.type==='number'&&!validValue('number',v))return {error:'需要数字'};
+ if(d.type==='email'&&key!=='email'&&kind!=='email'||d.type==='url'&&!['web','linkedin'].includes(key)&&kind!=='url')return {error:'格式不符'};
+ if(d.type==='select'){
+  const canonical=x=>{
+   let t=x.normalize('NFKC').trim().toLowerCase();
+   if(key==='gradY')t=t.replace(/年$/,'');
+   if(key==='gradM')t=t.replace(/月$/,'').replace(/^0/,'');
+   return t;
+  };
+  const opts=d.options.filter(o=>canonical(o.text)===canonical(v));
+  if(opts.length!==1)return {error:'选项不唯一或不存在'};
+  return {value:opts[0].value,display:opts[0].text};
+ }
+ if(d.max>0&&v.length>d.max)return {error:'超过字数限制'};
+ if(d.type!=='textarea'&&/[\r\n]/.test(v))return {error:'需要多行文本框'};
+ return {value:v,display:v};
+}
+
+'use strict';
+// Profiles are local. Learned mappings point to stable field identifiers, never answers.
+const languages={zh:'中文资料',ja:'日文资料',en:'英文资料'};
+const kinds={text:'短文本',paragraph:'多行文本',email:'邮箱',url:'网址',number:'数字'};
+const controls=['text','textarea','number','select','email','url','tel','month'];
+const limit=2*1024*1024;
+const own=(o,k)=>Object.hasOwn(o,k);
+function ensure(condition,message='文件格式不正确'){
+ if(!condition)throw new Error(message);
+}
+function shape(o,keys){
+ ensure(o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>keys.includes(k)));
+}
+function stringField(s,max){
+ ensure(typeof s==='string'&&s.length<=max,'字段类型错误或过长');
+ return s;
+}
+function validValue(kind,value){
+ if(kind==='paragraph')return true;
+ if(/[\r\n]/.test(value))return false;
+ if(kind==='email')return /^[^\s@]+@[^\s@]+$/.test(value);
+ if(kind==='number')return /^-?\d+(\.\d+)?$/.test(value);
+ if(kind==='url'){
+  try{return ['https:','http:'].includes(new URL(value).protocol)}catch{return false}
+ }
+ return true;
+}
+function validateProfile(input){
+ const keys=fields.map(([k])=>k).filter(k=>!['gradY','gradM'].includes(k));
+ shape(input,[...keys,'custom','rules']);
+ const profile={};
+ for(const key of keys){
+  if(!own(input,key))continue;
+  const value=stringField(input[key],30000).trim();
+  if(!value)continue;
+  ensure(key!=='grad'||/^\d{4}-(0[1-9]|1[0-2])$/.test(value),'毕业年月格式错误');
+  if(key==='email')ensure(validValue('email',value),'邮箱格式错误');
+  profile[key]=value;
+ }
+ const ids=new Set(),names=new Set();
+ if(own(input,'custom')){
+  ensure(Array.isArray(input.custom)&&input.custom.length<=100,'自定义字段限 100 个');
+  profile.custom=input.custom.map(item=>{
+   shape(item,['id','label','value','kind']);
+   const {id,label,kind,value}=item;
+   ensure(/^extra-[a-z0-9-]{1,60}$/.test(stringField(id,66))&&!ids.has(id),'自定义字段编号重复或无效');
+   ids.add(id);
+   ensure(own(kinds,stringField(kind,16)),'未知字段类型');
+   ensure(stringField(value,30000).trim()&&validValue(kind,value),'请检查自定义答案及所选类型');
+   for(const s of stringField(label,500).split('|')){
+    const n=norm(clean(s));
+    ensure(n&&!names.has(n)&&!blocked.test(s),'题目重复、为空或可能涉及敏感信息');
+    names.add(n);
+   }
+   return {id,label,kind,value};
+  });
+ }
+ if(own(input,'rules')){
+  ensure(Array.isArray(input.rules)&&input.rules.length<=500,'每套资料限 500 条网站规则');
+  const seen=new Set();
+  profile.rules=input.rules.map(rule=>{
+   shape(rule,['site','label','type','key']);
+   const {site,label,type,key}=rule;
+   ensure(/^[a-z0-9.-]+(:[0-9]+)?$/i.test(stringField(site,264))&&new URL('https://'+site).host===site,'网站名称无效');
+   ensure(stringField(label,220).trim()&&norm(clean(label))&&!blocked.test(label),'网站题目无效');
+   ensure(controls.includes(type)&&(own(titles,stringField(key,66))||ids.has(key)),'网站规则指向未知字段');
+   const sig=JSON.stringify([site,type,norm(clean(label))]);
+   ensure(!seen.has(sig),'重复的网站规则');
+   seen.add(sig);
+   return {site,label,type,key};
+  });
+ }
+ return profile;
+}
+function migrateProfile(profile={}){
+ // Version 0.1 stored custom answers as label/value pairs.
+ return {...profile,custom:(profile.custom||[]).map((item,i)=>({
+   id:'extra-legacy-'+i,kind:'paragraph',...item
+ }))};
+}
+function backup(profiles){
+ const data={};
+ for(const lang of Object.keys(languages)){
+  if(own(profiles,lang))data[lang]=validateProfile(migrateProfile(profiles[lang]));
+ }
+ ensure(Object.keys(data).length,'请先保存一套资料');
+ const text=JSON.stringify({format:'FormLeaf',version:1,profiles:data},null,2);
+ ensure(new Blob([text]).size<=limit,'备份超过 2 MB，请减少长文本');
+ return text;
+}
+function parseBackup(text){
+ ensure(new Blob([text]).size<=limit,'只接受不超过 2 MB 的备份');
+ let data;
+ try{data=JSON.parse(text)}catch{throw Error('无法解析 JSON')}
+ shape(data,['format','version','profiles']);
+ ensure(data.format==='FormLeaf'&&data.version===1,'请选择 FormLeaf v0.2 导出的备份');
+ shape(data.profiles,Object.keys(languages));
+ ensure(Object.keys(data.profiles).length,'没有可导入的资料');
+ return Object.fromEntries(Object.entries(data.profiles).map(([k,v])=>[k,validateProfile(v)]));
+}
+function sameRule(a,b){
+ return a.site===b.site&&a.type===b.type&&norm(clean(a.label))===norm(clean(b.label));
+}
+function mappingFor(snapshot,d){
+ if(!snapshot.site||!d.label||!norm(clean(d.label))||d.part||d.partial)return null;
+ const item={site:snapshot.site,label:d.label,type:d.type};
+ const similar=snapshot.items.filter(x=>x.type===d.type&&norm(clean(x.label))===norm(clean(d.label)));
+ return similar.length===1?item:null;
+}
+function mergeRules(old,added){
+ return [...old.filter(rule=>!added.some(next=>sameRule(rule,next))),...added];
+}
+
+// Kept in the extension's isolated world. No form submission, clicks, or network.
+globalThis.FormLeafPage=(()=>{
+ let records=[], url='', session='';
+ const trim=s=>(s||'').replace(/\s+/g,' ').trim().slice(0,220);
+ function copyText(node){
+  if(!node)return '';
+  const x=node.cloneNode(true);
+  x.querySelectorAll('input,textarea,select,option,button,script,style,svg,[aria-hidden=true]').forEach(c=>c.remove());
+  return trim(x.textContent);
+ }
+ function labelFor(el){
+  const ref=(el.getAttribute('aria-labelledby')||'').split(/\s+/).map(id=>copyText(document.getElementById(id))).filter(Boolean).join(' ');
+  const direct=ref||el.getAttribute('aria-label')||Array.from(el.labels||[]).map(copyText).filter(Boolean).join(' ');
+  if(direct)return trim(direct);
+  const header=el.closest('tr')?.querySelector('th')||el.closest('[role=listitem]')?.querySelector('[role=heading]');
+  if(header)return copyText(header);
+  const prev=el.previousElementSibling;
+  if(prev?.matches('label,span,strong,p,dt,div')&&!prev.querySelector('input,textarea,select'))return copyText(prev);
+  return '';
+ }
+ function visible(el){
+  if(!el.isConnected||el.matches(':disabled,[readonly],[aria-readonly=true],[aria-disabled=true]')||el.closest('[hidden],[inert],[aria-hidden=true]'))return false;
+  const r=el.getBoundingClientRect();
+  if(r.width<4||r.height<4||r.right<=0||r.bottom+scrollY<=0)return false;
+  for(let n=el;n;n=n.parentElement){
+   const s=getComputedStyle(n);
+   if(s.display==='none'||s.visibility!=='visible'||Number(s.opacity)===0||s.contentVisibility==='hidden'||s.clipPath==='inset(100%)')return false;
+  }
+  return true;
+ }
+ const promptOpt=s=>/^(?:[-—\s]*|(?:please )?(?:select|choose)(?: an? (?:option|item))?\.{0,3}|请选择.*|選択してください|未選択|選択)$/i.test(s.trim());
+ function describe(el){
+  const type=el.tagName==='SELECT'?'select':el.type;
+  if(!['text','tel','url','email','number','month','textarea','select'].includes(type)||el.multiple||!visible(el))return;
+  if(type==='select'){
+   const cur=el.selectedOptions[0];
+   if(cur&&(cur.value!==''||!promptOpt(cur.text)))return;
+  }else if(el.value!=='')return;
+  const label=labelFor(el),parent=el.closest('fieldset,[role=group],tr');
+  const guard=[...el.parentElement.closest('fieldset,section,[role=group]')?.querySelectorAll(':scope > legend,:scope > h2,:scope > h3,:scope > [role=heading]')||[]].map(copyText).join(' ');
+  const context=copyText(parent?.querySelector(':scope > legend,:scope > th,:scope > [role=heading]'));
+  const d={type,label,context,id:trim(el.id),name:trim(el.name),hint:trim(el.placeholder),max:el.maxLength||-1,
+    auto:(el.autocomplete||'').toLowerCase().split(/\s+/).pop(),lang:el.closest('[lang]')?.lang||'',
+    guard,pattern:el.getAttribute('pattern')||'',min:el.min||'',upper:el.max||''};
+  if(type==='select') d.options=Array.from(el.options).filter(o=>o.value&&!o.disabled&&!o.hidden&&!o.closest('optgroup[disabled]')).map(o=>({value:o.value,text:trim(o.label)}));
+  if(['text','tel'].includes(type)){
+   const group=el.closest('fieldset,[role=group],tr')||el.parentElement;
+   const parts=Array.from(group.querySelectorAll('input')).filter(e=>['text','tel'].includes(e.type)&&visible(e));
+   const sizes=parts.map(e=>e.maxLength), heading=context||label||copyText(group.querySelector('label'));
+   const groupKey=/^(?:郵便番号|邮编|邮政编码|postal code|zip code)[\s*：:]*$/i.test(heading)?'zip':/^(?:電話番号|携帯電話番号|手机号码|手机号|联系电话|phone number)[\s*：:]*$/i.test(heading)?'phone':'';
+   const format=sizes.join('-');
+   if(groupKey&&(groupKey==='zip'?format==='3-4':['3-4-4','2-4-4','3-3-4'].includes(format))&&parts.includes(el)){
+    d.part=parts.indexOf(el)+1;d.groupKey=groupKey;d.sizes=sizes;d.label=heading+' '+d.part+'/'+sizes.length;
+   }
+  }
+  return d;
+ }
+ function scan(root=document){
+  records=[]; url=location.href;session=crypto.randomUUID();
+  for(const el of root.querySelectorAll('input,textarea,select')){
+   const d=describe(el);
+   if(d)records.push({el,d});
+  }
+  return {session,site:location.host,items:records.map(({d,el},index)=>{
+   const out={...d,index};
+   if(d.part){
+    const group=el.closest('fieldset,[role=group],tr')||el.parentElement;
+    out.partial=Array.from(group.querySelectorAll('input')).some(e=>['text','tel'].includes(e.type)&&visible(e)&&e.value!=='');
+   }
+   return out;
+  })};
+ }
+ function apply(token,changes){
+  const result={written:0,skipped:0,applied:[]};
+  for(const {index,value} of changes){
+   const rec=records[index];
+   if(!rec||session!==token||location.href!==url||!value||JSON.stringify(describe(rec.el))!==JSON.stringify(rec.d)){result.skipped++;continue}
+   const {el,d}=rec;
+   if(d.type==='select'&&d.options.filter(o=>o.value===value).length!==1){result.skipped++;continue}
+   const check=el.cloneNode(true);
+   check.removeAttribute('name');check.removeAttribute('form');check.value=value;
+   if(check.value!==value||!check.validity.valid||(d.max>0&&value.length>d.max)){result.skipped++;continue}
+   const set=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value')?.set;
+   if(!set){result.skipped++;continue}
+   set.call(el,value);
+   el.dispatchEvent(new Event('input',{bubbles:true}));
+   el.dispatchEvent(new Event('change',{bubbles:true}));
+   if(el.isConnected&&el.value===value){result.written++;result.applied.push(index)}else result.skipped++;
+  }
+  records=[];
+  return result;
+ }
+ return {scan,apply};
+})();
+void 0;
+
+'use strict';
+const $=s=>document.querySelector(s);
+function make(tag,cls,txt){
+ const el=document.createElement(tag);
+ if(cls)el.className=cls;
+ if(txt!=null)el.textContent=txt;
+ return el;
+}
+function showPlan(host,snapshot,profile,onFill,onRefresh){
+ const rows=[], list=make('div','list'), top=make('div','summary'), bottom=make('div','controls');
+ const custom=profile.custom||[], values={...profile}, choices=custom.map(({label,value,id:key})=>{
+  values[key]=value;
+  return [key,label.split('|')[0].trim()];
+ });
+ const groups=choices.length?[...sections,['我的资料',choices]]:sections;
+ const title=make('strong'),status=make('div','status'),refresh=make('button','soft','重新识别'),fill=make('button','primary');
+ refresh.onclick=onRefresh;
+ top.append(title,status);bottom.append(refresh,fill);
+ host.replaceChildren(top,list,bottom);
+ function update(){
+  const n=rows.filter(r=>r.check.checked).length;
+  title.textContent='已选 '+n+' / '+rows.length+' 个空栏';
+  status.textContent='只勾选要写入的内容。灰色栏可手动指定资料。';
+  fill.disabled=!n;
+  fill.textContent=n?'填入 '+n+' 项':'尚未选择';
+ }
+ for(const d of snapshot.items){
+  const match=identify(d);
+  if(!match)continue;
+  if(!match.key&&match.reason==='未匹配'&&d.label&&!d.part){
+   const i=custom.findIndex(rule=>rule.label.split('|').some(s=>norm(clean(s))===norm(clean(d.label))));
+   if(i>=0)match.key=choices[i][0];
+  }
+  const mapping=mappingFor(snapshot,d);
+  const remembered=mapping&&profile.rules?.find(rule=>sameRule(rule,mapping));
+  if(remembered){match.key=remembered.key;match.reason='网站规则'}
+  const row=make('div','row'), check=make('input'),body=make('div','body'),line=make('div','line');
+  check.type='checkbox';
+  const name=d.label||d.hint||d.name||d.id||('空栏 '+(d.index+1));
+  const label=make('label','fieldLabel',name),pick=make('select'),output=make('div','output');
+  check.id='pick-'+d.index;label.htmlFor=check.id;pick.setAttribute('aria-label','指定资料 · '+name);
+  pick.add(new Option('手动选择…',''));
+  for(const [section,group] of groups){
+   const grp=make('optgroup');grp.label=section;
+   for(const [key,text] of group)grp.append(new Option(text,key));
+   pick.append(grp);
+  }
+  pick.value=match.key;
+  const note=make('label','remember'),remember=make('input');
+  remember.type='checkbox';remember.setAttribute('aria-label','记住此网站的对应关系');
+  note.append(remember,document.createTextNode('记住此网站的对应关系'));
+  const badge=make('small','remembered','网站规则 · 请确认');
+  const r={index:d.index,check,remember,mapping,pick};
+  rows.push(r);
+  function paint(auto){
+   const key=pick.value;
+   const v=key?propose(d,key,values):{error:match.reason};
+   r.value=v.value;
+   output.textContent=v.error||v.display;
+   output.classList.toggle('dim',!!v.error);
+   check.disabled=!!v.error;
+   check.checked=!v.error&&(!auto||(!remembered&&!key.startsWith('extra')&&!['intro','research','company','job','degree','address'].includes(key)&&match.reason!=='网页属性'&&d.type!=='textarea'));
+   remember.checked=false;remember.disabled=!check.checked;
+   note.hidden=auto||!mapping||!!v.error||remembered?.key===key;
+   badge.hidden=!remembered||remembered.key!==key;
+   row.classList.toggle('chosen',check.checked);
+   update();
+  }
+  pick.onchange=()=>paint(false);
+  check.onchange=()=>{row.classList.toggle('chosen',check.checked);remember.disabled=!check.checked;if(!check.checked)remember.checked=false;update()};
+  line.append(label,pick);body.append(line,output,badge,note);row.append(check,body);list.append(row);
+  paint(true);
+ }
+ if(!rows.length)list.append(make('p','empty','未找到可填写的空栏。已填内容、只读项和受保护的字段会跳过。'));
+ update();
+ fill.onclick=async()=>{
+  const changes=rows.filter(r=>r.check.checked&&r.value).map(({index,value})=>({index,value}));
+  fill.disabled=true;refresh.disabled=true;
+  try{
+   const rules=rows.filter(r=>r.check.checked&&r.mapping&&r.remember.checked)
+     .map(r=>({index:r.index,rule:{...r.mapping,key:r.pick.value}}));
+   const result=await onFill(snapshot.session,changes,rules);
+   title.textContent='已写入 '+result.written+' 项'+(result.skipped?' · 跳过 '+result.skipped+' 项':'');
+   status.textContent=result.skipped?'部分字段已变化或格式不符，请在网页上核对。':'请核对页面中的实际内容，确认后自行提交。';
+   if(result.saved)status.textContent+=' 已记住 '+result.saved+' 条规则。';
+   if(result.warning)status.textContent+=result.warning;
+   list.replaceChildren();fill.remove();
+  }catch{
+   title.textContent='页面已变化';status.textContent='请重新识别并核对页面。';fill.remove();
+  }finally{refresh.disabled=false}
+ };
+}
+function brand(){
+ const mark=make('div','logo');
+ mark.append(make('span','leaf'),make('strong','','轻填'),make('span','word','FormLeaf'));
+ return mark;
+}
+
+'use strict';
+$('header').prepend(brand());
+const demos=[
+ ['日本网申','新卒採用 ｜ 基本情報','ja', {school:'見本大学',dept:'工学研究科',major:'材料工学',research:'薄膜の成長条件と物性の関係を研究しています。'},`
+<label>姓<input autocomplete="family-name"></label><label>名<input autocomplete="given-name"></label>
+<label>セイ<input></label><label>メイ<input></label>
+<label class="wide">メールアドレス（必須）<input type="email"></label>
+<fieldset class="wide"><legend>携帯電話番号</legend><div class="segments"><input type="tel" maxlength="3">–<input type="tel" maxlength="4">–<input type="tel" maxlength="4"></div></fieldset>
+<fieldset><legend>郵便番号</legend><div class="segments"><input maxlength="3">–<input maxlength="4"></div></fieldset>
+<label>都道府県<select><option value="">選択してください</option><option value="13">東京都</option><option value="23">愛知県</option></select></label>
+<label>大学名<input></label><label>研究科<input></label>
+<label>卒業予定年<select><option value="">選択</option><option>2027年</option><option>2028年</option></select></label>
+<label>卒業予定月<select><option value="">選択</option><option>3月</option><option>9月</option></select></label>
+<label class="wide">研究概要（200字以内）<textarea maxlength="200"></textarea></label>
+<label class="wide">志望動機<textarea></textarea></label>`],
+ ['中文报名','高校交流会报名','zh',{phone:'138-0000-0000',region:'上海市',city:'上海市'},`
+<label>姓名 *<input></label><label>手机号<input maxlength="11"></label>
+<label class="wide">电子邮箱<input type="email"></label><label>所在学校<input></label><label>院系<input></label>
+<label>所学专业<input></label><label>学历<select><option value="">请选择</option><option value="1">本科</option><option value="2">硕士</option></select></label>
+<label>预计毕业时间<input type="month"></label><label>实验室<input></label>
+<label class="wide">报名渠道<input value="学校推荐"></label>
+<label class="wide">自我介绍<textarea maxlength="120"></textarea></label>
+<label class="wide">想向嘉宾提问的内容<textarea></textarea></label>
+<label>紧急联系人电话<input type="tel"></label><label>验证码<input></label>`],
+ ['英文申请','Internship application','en',{school:'Example University',major:'Materials Science',phone:'+1 202 555 0100',intro:'I build tools to analyze experimental data.'},`
+<label>First name<input autocomplete="given-name"></label><label>Last name<input autocomplete="family-name"></label>
+<label class="wide">Email address<input type="email"></label><label>Phone number<input type="tel"></label>
+<label>University<input></label><label>Field of study<input></label><label>Graduation year<input type="number"></label>
+<label class="wide">Portfolio URL<input type="url"></label>
+<label class="wide">About me<textarea></textarea></label>
+<label class="wide">Why do you want to join us?<textarea></textarea></label>
+<label class="wide">Reference contact<input type="email"></label>`]
+];
+let scene=0;
+const memories=demos.map(()=>[]);
+const exampleSites=['apply.example','event.example','jobs.example'];
+const target=$('#target');target.onsubmit=e=>e.preventDefault();
+function render(i){
+ scene=i;
+ const [,title,lang,,html]=demos[i];
+ $('#formName').textContent=title;target.lang=lang;target.innerHTML=html;
+ [...$('.tabs').children].forEach((b,j)=>{b.classList.toggle('current',i===j);b.setAttribute('aria-pressed',String(i===j))});
+ refresh();
+}
+function refresh(){
+ const snap=FormLeafPage.scan(target);
+ snap.site=exampleSites[scene];
+ const controls=[...target.querySelectorAll('input,textarea,select')];
+ const old=controls.map(c=>c.value);
+ const profile={...sample,...demos[scene][3],rules:memories[scene],custom:[{id:'extra-example',label:'个人特长 | 特技 | Special skills',kind:'text',value:'Piano'}]};
+ showPlan($('#panel'),snap,profile,(t,c,rules)=>{
+  const result=FormLeafPage.apply(t,c);
+  const applied=rules.filter(r=>result.applied.includes(r.index)).map(r=>r.rule);
+  memories[scene]=mergeRules(memories[scene],applied);
+  result.saved=applied.length;
+  controls.forEach((el,i)=>{if(old[i]!==el.value)el.dataset.filled='yes'});
+  return result;
+ },refresh);
+}
+demos.forEach(([name],i)=>{const b=make('button','',name);b.onclick=()=>render(i);$('.tabs').append(b)});
+$('#reset').onclick=()=>render(scene);
+render(0);
+</script></body></html>

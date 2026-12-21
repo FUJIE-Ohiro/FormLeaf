@@ -1,0 +1,97 @@
+'use strict';
+const $=s=>document.querySelector(s);
+function make(tag,cls,txt){
+ const el=document.createElement(tag);
+ if(cls)el.className=cls;
+ if(txt!=null)el.textContent=txt;
+ return el;
+}
+function showPlan(host,snapshot,profile,onFill,onRefresh){
+ const rows=[], list=make('div','list'), top=make('div','summary'), bottom=make('div','controls');
+ const custom=profile.custom||[], values={...profile}, choices=custom.map(({label,value,id:key})=>{
+  values[key]=value;
+  return [key,label.split('|')[0].trim()];
+ });
+ const groups=choices.length?[...sections,['我的资料',choices]]:sections;
+ const title=make('strong'),status=make('div','status'),refresh=make('button','soft','重新识别'),fill=make('button','primary');
+ refresh.onclick=onRefresh;
+ top.append(title,status);bottom.append(refresh,fill);
+ host.replaceChildren(top,list,bottom);
+ function update(){
+  const n=rows.filter(r=>r.check.checked).length;
+  title.textContent='已选 '+n+' / '+rows.length+' 个空栏';
+  status.textContent='只勾选要写入的内容。灰色栏可手动指定资料。';
+  fill.disabled=!n;
+  fill.textContent=n?'填入 '+n+' 项':'尚未选择';
+ }
+ for(const d of snapshot.items){
+  const match=identify(d);
+  if(!match)continue;
+  if(!match.key&&match.reason==='未匹配'&&d.label&&!d.part){
+   const i=custom.findIndex(rule=>rule.label.split('|').some(s=>norm(clean(s))===norm(clean(d.label))));
+   if(i>=0)match.key=choices[i][0];
+  }
+  const mapping=mappingFor(snapshot,d);
+  const remembered=mapping&&profile.rules?.find(rule=>sameRule(rule,mapping));
+  if(remembered){match.key=remembered.key;match.reason='网站规则'}
+  const row=make('div','row'), check=make('input'),body=make('div','body'),line=make('div','line');
+  check.type='checkbox';
+  const name=d.label||d.hint||d.name||d.id||('空栏 '+(d.index+1));
+  const label=make('label','fieldLabel',name),pick=make('select'),output=make('div','output');
+  check.id='pick-'+d.index;label.htmlFor=check.id;pick.setAttribute('aria-label','指定资料 · '+name);
+  pick.add(new Option('手动选择…',''));
+  for(const [section,group] of groups){
+   const grp=make('optgroup');grp.label=section;
+   for(const [key,text] of group)grp.append(new Option(text,key));
+   pick.append(grp);
+  }
+  pick.value=match.key;
+  const note=make('label','remember'),remember=make('input');
+  remember.type='checkbox';remember.setAttribute('aria-label','记住此网站的对应关系');
+  note.append(remember,document.createTextNode('记住此网站的对应关系'));
+  const badge=make('small','remembered','网站规则 · 请确认');
+  const r={index:d.index,check,remember,mapping,pick};
+  rows.push(r);
+  function paint(auto){
+   const key=pick.value;
+   const v=key?propose(d,key,values):{error:match.reason};
+   r.value=v.value;
+   output.textContent=v.error||v.display;
+   output.classList.toggle('dim',!!v.error);
+   check.disabled=!!v.error;
+   check.checked=!v.error&&(!auto||(!remembered&&!key.startsWith('extra')&&!['intro','research','company','job','degree','address'].includes(key)&&match.reason!=='网页属性'&&d.type!=='textarea'));
+   remember.checked=false;remember.disabled=!check.checked;
+   note.hidden=auto||!mapping||!!v.error||remembered?.key===key;
+   badge.hidden=!remembered||remembered.key!==key;
+   row.classList.toggle('chosen',check.checked);
+   update();
+  }
+  pick.onchange=()=>paint(false);
+  check.onchange=()=>{row.classList.toggle('chosen',check.checked);remember.disabled=!check.checked;if(!check.checked)remember.checked=false;update()};
+  line.append(label,pick);body.append(line,output,badge,note);row.append(check,body);list.append(row);
+  paint(true);
+ }
+ if(!rows.length)list.append(make('p','empty','未找到可填写的空栏。已填内容、只读项和受保护的字段会跳过。'));
+ update();
+ fill.onclick=async()=>{
+  const changes=rows.filter(r=>r.check.checked&&r.value).map(({index,value})=>({index,value}));
+  fill.disabled=true;refresh.disabled=true;
+  try{
+   const rules=rows.filter(r=>r.check.checked&&r.mapping&&r.remember.checked)
+     .map(r=>({index:r.index,rule:{...r.mapping,key:r.pick.value}}));
+   const result=await onFill(snapshot.session,changes,rules);
+   title.textContent='已写入 '+result.written+' 项'+(result.skipped?' · 跳过 '+result.skipped+' 项':'');
+   status.textContent=result.skipped?'部分字段已变化或格式不符，请在网页上核对。':'请核对页面中的实际内容，确认后自行提交。';
+   if(result.saved)status.textContent+=' 已记住 '+result.saved+' 条规则。';
+   if(result.warning)status.textContent+=result.warning;
+   list.replaceChildren();fill.remove();
+  }catch{
+   title.textContent='页面已变化';status.textContent='请重新识别并核对页面。';fill.remove();
+  }finally{refresh.disabled=false}
+ };
+}
+function brand(){
+ const mark=make('div','logo');
+ mark.append(make('span','leaf'),make('strong','','轻填'),make('span','word','FormLeaf'));
+ return mark;
+}

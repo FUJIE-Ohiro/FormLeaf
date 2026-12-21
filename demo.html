@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<title>轻填 · 本地体验</title>
+<style>/*CSS*/
+.demo header{padding:16px max(5%,calc(50% - 560px))}
+.demo main{margin:32px auto;padding:0 20px;max-width:1160px}
+.badge{font-size:12px;color:var(--accent);padding:4px 10px;border-radius:15px;background:var(--tint)}
+.demoNav{margin:22px 0 16px;flex-wrap:wrap}
+.tabs{padding:4px;background:#e4ece8;border-radius:12px;display:flex;gap:2px;flex-wrap:wrap}
+.tabs button{padding:8px 14px;color:#536963}
+.tabs .current{color:var(--accent);background:white;box-shadow:0 2px 4px #0001}
+.stage{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(340px,1fr);gap:20px;align-items:start}
+.formTitle{margin-bottom:20px;align-items:flex-start}
+.formTitle h2{margin:0}
+.demo fieldset{margin:0;border:0;padding:0}
+.demo legend{padding:0}
+.segments{display:flex;gap:8px;align-items:center}
+.demo [data-filled]{background:#effaf2;border-color:#68b293}
+.demo .list{max-height:420px}
+.demo aside{position:sticky;top:15px}
+.demo aside h2{margin:0}
+.demo .box{min-width:0}
+.demo .notes{font-size:13px}
+@media(max-width:810px){.stage{grid-template-columns:1fr}.demo main{margin-top:20px}.tabs button{font-size:13px;padding:7px}.demo aside{position:static}}
+</style><body class="demo"><header><span class="badge">离线体验 · 虚构资料</span></header>
+<main><h1>先预览，再填表</h1><p>选择一份示例表单，核对勾选内容后点「填入」。绿色底色标出刚写入的栏位。</p>
+<div class="demoNav"><nav class="tabs"></nav><button id="reset" class="soft">重置示例</button></div>
+<div class="stage"><section class="box"><div class="formTitle"><h2 id="formName"></h2><span class="badge">模拟页面</span></div>
+<form id="target" class="grid" autocomplete="off"></form></section>
+<aside class="box"><h2>填写预览</h2><div id="panel"></div></aside></div>
+<p class="notes">体验 v0.2 网站规则时，手动选一项资料，勾选“记住”并填入，再点“重置示例”。规则仅在本次演示中保留，刷新即清空。演示不联网、不提交。</p></main>
+<script>/*JS*/</script></body></html>

@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>轻填 · 资料设置</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="ui.css"><body class="settings">
+<header><span class="word">本机资料 · v0.2.0</span></header>
+<main><h1>常用资料</h1><p>三套资料独立保存，留空就会跳过。英文表单请单独填写英文姓和英文名。</p>
+<p class="notice">本地存储和导出的 JSON 文件都没有单独加密。请勿保存密码、证件号码、银行卡或机密信息。</p>
+<form id="editor" autocomplete="off"><div class="toolbar"><select aria-label="选择资料版本" id="language"><option value="zh">中文资料</option><option value="ja">日文资料</option><option value="en">英文资料</option></select>
+<span id="message" role="status"></span><button class="primary">保存资料</button></div>
+<nav class="links"><a href="#custom">自定义字段</a><a href="#sites">网站规则</a><a href="#backup">导入与导出</a></nav>
+<div id="fields"></div></form>
+<section class="box" id="backup"><h2>导入与导出</h2>
+<p>导出所有已保存的语言版本，包含自定义答案和网站规则中的域名、题目。备份仅供自己使用，请勿提交到公开仓库。</p>
+<div class="actions"><button id="export" class="soft">导出 JSON</button><button id="import" class="soft">选择备份文件</button>
+<input id="file" type="file" hidden accept="application/json,.json"></div>
+<div id="preview" hidden><h3>确认导入</h3><p>只替换下方勾选的整套资料，其他版本不变。请先导出原有资料。</p>
+<div id="versions"></div><div class="actions"><button id="restore" class="primary">确认替换</button><button class="soft" id="cancel">取消</button></div></div>
+<p id="feedback" role="status"></p></section></main>
+<script src="schema.js"></script><script src="data.js"></script><script src="panel.js"></script><script src="options.js"></script></body></html>
