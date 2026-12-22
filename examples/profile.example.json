@@ -1,0 +1,51 @@
+{
+  "format": "FormLeaf",
+  "version": 1,
+  "profiles": {
+    "zh": {
+      "email": "student@example.com",
+      "school": "示例大学",
+      "major": "设计学",
+      "grad": "2030-03",
+      "custom": [
+        {
+          "id": "extra-hobbies",
+          "kind": "text",
+          "label": "兴趣爱好 | 趣味 | Hobbies",
+          "value": "摄影"
+        }
+      ],
+      "rules": []
+    },
+    "ja": {
+      "email": "student@example.com",
+      "school": "サンプル大学",
+      "major": "デザイン学",
+      "grad": "2030-03",
+      "custom": [
+        {
+          "id": "extra-hobbies",
+          "kind": "text",
+          "label": "兴趣爱好 | 趣味 | Hobbies",
+          "value": "写真撮影"
+        }
+      ],
+      "rules": []
+    },
+    "en": {
+      "email": "student@example.com",
+      "school": "Example University",
+      "major": "Design",
+      "grad": "2030-03",
+      "custom": [
+        {
+          "id": "extra-hobbies",
+          "kind": "text",
+          "label": "兴趣爱好 | 趣味 | Hobbies",
+          "value": "Photography"
+        }
+      ],
+      "rules": []
+    }
+  }
+}
