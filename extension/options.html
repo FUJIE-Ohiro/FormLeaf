@@ -1,11 +1,11 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>轻填 · 资料设置</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="ui.css"><body class="settings">
-<header><span class="word">本机资料 · v0.2.0</span></header>
+<header><span class="word">本机资料 · v0.3.0</span></header>
 <main><h1>常用资料</h1><p>三套资料独立保存，留空就会跳过。英文表单请单独填写英文姓和英文名。</p>
 <p class="notice">本地存储和导出的 JSON 文件都没有单独加密。请勿保存密码、证件号码、银行卡或机密信息。</p>
 <form id="editor" autocomplete="off"><div class="toolbar"><select aria-label="选择资料版本" id="language"><option value="zh">中文资料</option><option value="ja">日文资料</option><option value="en">英文资料</option></select>
-<span id="message" role="status"></span><button class="primary">保存资料</button></div>
+<span id="message" role="status" aria-live="polite"></span><button id="save" type="submit" class="primary">保存资料</button></div>
 <nav class="links"><a href="#custom">自定义字段</a><a href="#sites">网站规则</a><a href="#backup">导入与导出</a></nav>
 <div id="fields"></div></form>
 <section class="box" id="backup"><h2>导入与导出</h2>

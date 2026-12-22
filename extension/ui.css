@@ -67,6 +67,12 @@ p{color:var(--muted)}
 #feedback{margin:12px 0 0}
 #versions{margin-bottom:12px}
 #message{overflow-wrap:anywhere}
+#message[data-state]{border-radius:7px;padding:4px 8px}
+#message[data-state="saved"]{background:var(--tint);font-weight:600}
+#message[data-state="error"]{background:#fff0e9;color:#993215;font-weight:600}
+#editor [aria-invalid="true"]{outline:2px solid #b34722;outline-offset:2px}
 .toolbar{flex-wrap:wrap}
 .rule textarea{resize:vertical}
 @media(max-width:580px){.grid{grid-template-columns:1fr}.box{padding:16px}}
+.fieldInfo{display:block;color:var(--muted);margin-top:3px}
+.fillIssue{padding:8px 0;color:#8a4314;border-top:1px solid var(--line)}

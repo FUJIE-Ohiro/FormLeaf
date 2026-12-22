@@ -48,8 +48,8 @@ function refresh(){
  const controls=[...target.querySelectorAll('input,textarea,select')];
  const old=controls.map(c=>c.value);
  const profile={...sample,...demos[scene][3],rules:memories[scene],custom:[{id:'extra-example',label:'个人特长 | 特技 | Special skills',kind:'text',value:'Piano'}]};
- showPlan($('#panel'),snap,profile,(t,c,rules)=>{
-  const result=FormLeafPage.apply(t,c);
+ showPlan($('#panel'),snap,profile,async(t,c,rules)=>{
+  const result=await FormLeafPage.apply(t,c);
   const applied=rules.filter(r=>result.applied.includes(r.index)).map(r=>r.rule);
   memories[scene]=mergeRules(memories[scene],applied);
   result.saved=applied.length;

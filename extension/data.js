@@ -93,7 +93,7 @@ function parseBackup(text){
  let data;
  try{data=JSON.parse(text)}catch{throw Error('无法解析 JSON')}
  shape(data,['format','version','profiles']);
- ensure(data.format==='FormLeaf'&&data.version===1,'请选择 FormLeaf v0.2 导出的备份');
+ ensure(data.format==='FormLeaf'&&data.version===1,'请选择 FormLeaf 导出的备份');
  shape(data.profiles,Object.keys(languages));
  ensure(Object.keys(data.profiles).length,'没有可导入的资料');
  return Object.fromEntries(Object.entries(data.profiles).map(([k,v])=>[k,validateProfile(v)]));

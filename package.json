@@ -1,11 +1,11 @@
 {
   "name": "formleaf-extension",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "license": "MIT",
   "scripts": {
     "build": "node build.cjs",
-    "test": "node build.cjs && node test.cjs && node integration.cjs"
+    "test": "node build.cjs && node test.cjs && node integration.cjs && node advanced.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"

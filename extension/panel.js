@@ -12,7 +12,8 @@ function showPlan(host,snapshot,profile,onFill,onRefresh){
   values[key]=value;
   return [key,label.split('|')[0].trim()];
  });
- const groups=choices.length?[...sections,['我的资料',choices]]:sections;
+ const groups=[...sections,['组合字段',derived]];
+ if(choices.length)groups.push(['我的资料',choices]);
  const title=make('strong'),status=make('div','status'),refresh=make('button','soft','重新识别'),fill=make('button','primary');
  refresh.onclick=onRefresh;
  top.append(title,status);bottom.append(refresh,fill);
@@ -27,10 +28,7 @@ function showPlan(host,snapshot,profile,onFill,onRefresh){
  for(const d of snapshot.items){
   const match=identify(d);
   if(!match)continue;
-  if(!match.key&&match.reason==='未匹配'&&d.label&&!d.part){
-   const i=custom.findIndex(rule=>rule.label.split('|').some(s=>norm(clean(s))===norm(clean(d.label))));
-   if(i>=0)match.key=choices[i][0];
-  }
+  matchAnswer(d,profile,match);
   const mapping=mappingFor(snapshot,d);
   const remembered=mapping&&profile.rules?.find(rule=>sameRule(rule,mapping));
   if(remembered){match.key=remembered.key;match.reason='网站规则'}
@@ -46,6 +44,7 @@ function showPlan(host,snapshot,profile,onFill,onRefresh){
    pick.append(grp);
   }
   pick.value=match.key;
+  const detail=make('small','fieldInfo');
   const note=make('label','remember'),remember=make('input');
   remember.type='checkbox';remember.setAttribute('aria-label','记住此网站的对应关系');
   note.append(remember,document.createTextNode('记住此网站的对应关系'));
@@ -58,8 +57,14 @@ function showPlan(host,snapshot,profile,onFill,onRefresh){
    r.value=v.value;
    output.textContent=v.error||v.display;
    output.classList.toggle('dim',!!v.error);
+   const text=d.type==='textarea'||key.startsWith('extra')||['intro','research'].includes(key);
+   const cap=limits(d).max;
+   detail.textContent=d.combo?'搜索选择 · 仅尝试唯一同名选项，请勾选':text&&v.value?
+    (v.display.length+' 字'+(cap?' / 上限 '+cap+' 字':'')+' · 请核对正文'):
+    d.part?'分栏请整组勾选':match.reason==='需核对单位'?'请确认这里填写学校还是公司':'';
+   detail.hidden=!detail.textContent;
    check.disabled=!!v.error;
-   check.checked=!v.error&&(!auto||(!remembered&&!key.startsWith('extra')&&!['intro','research','company','job','degree','address'].includes(key)&&match.reason!=='网页属性'&&d.type!=='textarea'));
+   check.checked=!v.error&&(!auto||(!d.combo&&!remembered&&!key.startsWith('extra')&&!['intro','research','company','job','degree','address','cityStreet'].includes(key)&&!['网页属性','需核对单位','已匹配资料'].includes(match.reason)&&d.type!=='textarea'));
    remember.checked=false;remember.disabled=!check.checked;
    note.hidden=auto||!mapping||!!v.error||remembered?.key===key;
    badge.hidden=!remembered||remembered.key!==key;
@@ -68,23 +73,28 @@ function showPlan(host,snapshot,profile,onFill,onRefresh){
   }
   pick.onchange=()=>paint(false);
   check.onchange=()=>{row.classList.toggle('chosen',check.checked);remember.disabled=!check.checked;if(!check.checked)remember.checked=false;update()};
-  line.append(label,pick);body.append(line,output,badge,note);row.append(check,body);list.append(row);
+  line.append(label,pick);body.append(line,output,detail,badge,note);row.append(check,body);list.append(row);
   paint(true);
  }
  if(!rows.length)list.append(make('p','empty','未找到可填写的空栏。已填内容、只读项和受保护的字段会跳过。'));
  update();
  fill.onclick=async()=>{
   const changes=rows.filter(r=>r.check.checked&&r.value).map(({index,value})=>({index,value}));
-  fill.disabled=true;refresh.disabled=true;
+  fill.disabled=true;refresh.disabled=true;list.inert=true;
+  fill.textContent='正在核对…';status.textContent='请保持弹窗打开，等待网页保留填写结果。';
   try{
    const rules=rows.filter(r=>r.check.checked&&r.mapping&&r.remember.checked)
      .map(r=>({index:r.index,rule:{...r.mapping,key:r.pick.value}}));
    const result=await onFill(snapshot.session,changes,rules);
    title.textContent='已写入 '+result.written+' 项'+(result.skipped?' · 跳过 '+result.skipped+' 项':'');
-   status.textContent=result.skipped?'部分字段已变化或格式不符，请在网页上核对。':'请核对页面中的实际内容，确认后自行提交。';
+   status.textContent=result.skipped?'以下项目未能确认，请在网页上核对。':'请核对页面中的实际内容，确认后自行提交。';
    if(result.saved)status.textContent+=' 已记住 '+result.saved+' 条规则。';
    if(result.warning)status.textContent+=result.warning;
-   list.replaceChildren();fill.remove();
+   list.replaceChildren();list.inert=false;fill.remove();
+   for(const failure of result.failures||[]){
+    const d=snapshot.items[failure.index];
+    list.append(make('div','fillIssue',(d.label||d.hint||d.name||'空栏')+' · '+failure.reason));
+   }
   }catch{
    title.textContent='页面已变化';status.textContent='请重新识别并核对页面。';fill.remove();
   }finally{refresh.disabled=false}

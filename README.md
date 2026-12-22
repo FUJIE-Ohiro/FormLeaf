@@ -1,52 +1,56 @@
 # FormLeaf · 轻填
 
-**让 AI 整理一次简历，之后填表时直接核对候选答案。**
+**把常用资料整理一次，填中文、日文和英文表单时逐项核对。** 轻填是一个开源 Chrome 扩展。你可以自己录入资料，也可以让常用的 AI 把简历整理成 JSON，再导入轻填。匹配在本机完成，只有你点击「填入」后才会写入所选内容，最后由你提交。
 
-把简历中愿意分享的部分交给你选择的 AI，生成中、日、英个人资料。导入一次后，轻填就能在本地匹配网页中的常用字段。你可以逐项检查、补充缺失信息，再点击填入，最后自行提交。
+**[下载 v0.3.0 安装包](https://github.com/FUJIE-Ohiro/FormLeaf/releases/download/v0.3.0/FormLeaf-v0.3.0.zip)** · [版本说明](https://github.com/FUJIE-Ohiro/FormLeaf/releases/tag/v0.3.0) · [复制 AI 提示词](docs/AI-profile.md#复制给-ai) · [三语示例](examples/profile.example.json) · [使用说明](使用说明.md) · [MIT](LICENSE)
 
-**[复制 AI 提示词](docs/AI-profile.md#复制给-ai)** · [查看虚构示例](examples/profile.example.json) · [下载扩展](https://github.com/FUJIE-Ohiro/FormLeaf/releases/download/v0.2.0/FormLeaf-v0.2.0.zip)
+**English**　A local-first Chrome form filler for Chinese, Japanese and English. Import a profile prepared by your preferred AI or enter it yourself. Review the suggested values, fill selected fields, then submit the form yourself. The interface is in Chinese.
 
-A local-first Chrome extension for Chinese, Japanese and English web forms. Preview each suggestion, teach the extension a site-specific rule, and submit the form yourself. No account, AI service or backend required.
+**日本語**　中国語・日本語・英語のフォーム入力を支援する Chrome 拡張機能です。履歴書や ES の回答を登録しておくと、設問や字数に応じて候補を表示します。内容を確認し、送信はご自身で行ってください。操作画面は中国語です。
 
-Optional AI workflow — turn a redacted résumé into a reusable JSON profile with your preferred assistant. Import it once and review matching fields locally. FormLeaf does not call a model or send your résumé to one.
+![离线演示中的日本网申表单和轻填预览。使用虚构资料，17 个空栏中默认勾选了 15 个。](docs/preview.png)
 
-中国語・日本語・英語のフォーム入力を支援する Chrome 拡張機能です。入力前に内容を確認でき、送信は自分で行います。設定画面は中国語です。
+## 安装与升级
 
-お好みの AI で履歴書の必要な部分を JSON に整理しておけば、次回からは入力候補を確認し、不足分を補って使えます。拡張機能から AI にデータを送信することはありません。
+1. 解压 [FormLeaf-v0.3.0.zip](https://github.com/FUJIE-Ohiro/FormLeaf/releases/download/v0.3.0/FormLeaf-v0.3.0.zip)，保留解压目录。想先试用，可以直接打开 `FormLeaf-Demo.html`，用虚构资料体验三种表单。
+2. 在 Chrome 打开 `chrome://extensions/`，启用「开发者模式」，点击「加载已解压的扩展程序」，选择包含 `manifest.json` 的 **extension** 文件夹。
+3. 打开「资料设置」，选择语言并保存资料。在可信的 HTTPS 表单页面点击轻填，核对域名、资料版本和勾选项，再点「填入」。保持弹窗打开，等核对结果出现后检查网页。
 
-**v0.2.0 · MIT**　[使用说明](使用说明.md) · [隐私与贡献](#隐私与贡献) · [License](LICENSE)
+**升级旧版**　先导出 JSON 备份。将新版 `extension` 的内容复制到原安装目录，在扩展管理页点击「重新加载」。请保留原路径，不要卸载旧扩展，以免丢失本地资料。
+
+## v0.3.0 有哪些改进
+
+| 表单场景 | 轻填如何处理 |
+| --- | --- |
+| 日本公司的新卒网申 | 识别表格行标题，拆分平假名、邮编和电话，按题目组合学校、院系和专业。 |
+| 日文 ES 有不同字数要求 | 分别保存「自己PR（200字）」和「自己PR（400字）」，按题目和长度推荐合适的版本。长文由你勾选，超长时不会截断。 |
+| 中文报名与英文申请 | 识别「3、您的姓名」「ZIP / Postal code」等写法。教育经历中的结束年份可对应毕业年。 |
+| 学校、学位等搜索框 | 勾选后尝试选择唯一同名选项。重名、未加载或无法确认时提示手动选择。 |
+| 网页重绘或清空内容 | 写入后再次读取，列出未保留或未确认的项目。资料设置也修复了连续保存时误报冲突的问题。 |
+
+### 8 个公开表单的复测
+
+用独立 Chrome 加载招聘、会议报名和测试表单，断网后使用虚构资料填写，未提交。按输入框计数，分段邮编和电话的每一栏单独计算。
+
+| 上一版默认勾选后写入 | v0.3.0 默认勾选后写入 | 另行勾选后写入 | 未确认而跳过的搜索框 |
+| ---: | ---: | ---: | ---: |
+| 29 | 64 | 11 | 4 |
+
+这组数字只反映上述样本。Greenhouse 页面加载完成后有 6 栏保留了填入值，加载过程中曾出现重置。断网时无法验证城市、学校、学位和专业的远程搜索。网站仍可能稍后重新校验，请在提交前复核。
 
 ## 用 AI 准备资料
 
-1. **整理一次**。用[提示词和字段说明](docs/AI-profile.md)让 AI 从你提供的资料中提取信息。比如把「兴趣爱好」「趣味」「Hobbies」设为同一个自定义字段的三种写法。
-2. **核对后导入**。在「资料设置 → 导入与导出」选择 JSON，勾选要替换的语言。已有资料请先导出备份，所选版本的字段和网站规则会被整套替换。
-3. **反复使用**。打开受支持的网页，核对姓名、学校、毕业年月和常用回答等候选内容。遇到不同的提问方式，可以手动指定字段并记住网站规则。
+1. 按[提示词和字段说明](docs/AI-profile.md)把愿意分享的简历片段交给你选择的 AI，生成所需语言的 JSON。姓名读音、学校正式名称和毕业年月请自行核实。
+2. 对照[虚构示例](examples/profile.example.json)检查文件。进入「资料设置 → 导入与导出」，选择备份文件。**导入会整套替换所选语言的资料和网站规则**，已有资料请先导出备份。
+3. 遇到不同问法，可以给自定义字段设置别名，例如 `个人特长 | 特技 | Special skills`。也可以手动指定资料并勾选「记住此网站的对应关系」。下次仍需确认。
 
-v0.2 通过 JSON 文件与外部 AI 配合，扩展无需配置 API 密钥。也可以跳过 AI，直接在本地录入资料。AI 工具能看到你主动提供的内容，请先删去敏感信息。
-
-## 试用
-
-下载并解压 [v0.2.0 源码包](https://github.com/FUJIE-Ohiro/FormLeaf/archive/refs/tags/v0.2.0.zip)。可直接打开 `FormLeaf-Demo.html`，用虚构资料体验三种表单。演示中的规则只在当前页面有效。
-
-1. 在 Chrome 打开 `chrome://extensions/`，开启开发者模式。
-2. 点击「加载已解压的扩展程序」，选择包含 `manifest.json` 的 **extension** 文件夹。无需构建或安装依赖。
-3. 在「资料设置」中选择语言，保存常用信息。在可信的 HTTPS 表单上点击扩展，检查域名和预览，勾选后填入。
-
-## v0.2 新功能
-
-- **自定义字段**支持短文本、多行文本、数字、邮箱和网址。用 `个人特长 | 特技 | Special skills` 这样的别名匹配不同题目。
-- **网站规则**可把「课后活动」指向已有的「个人特长」资料。手动选中资料、勾选「记住此网站的对应关系」并成功填入后生效。下次需要确认，题目有歧义时跳过。
-- **资料备份**能导出三套资料和规则。导入前检查版本和字段，选择需要替换的语言。未选版本不变。
-
-已支持假名、英文姓名、部分分段电话和邮编、毕业年月、常见原生下拉框。当前只处理主文档。复杂组件、内嵌框架、上传和办公文件不在本版支持范围内。样表测试无法代表真实网站的准确率。
-
-## Privacy
-
-Data stays in Chrome's local extension storage. The extension requests `activeTab`, `scripting` and `storage` with no permanent host permissions. Storage and exported JSON are plaintext. Backups may include personal details, site names and question labels. A website may read entries as soon as they are filled. Only use FormLeaf on trusted pages.
+轻填不调用 AI，也无需 API 密钥。外部 AI 会收到你主动发送的内容。建议先移除敏感信息，手机号和住址可在导入后于本机补全。
 
 ## 隐私与贡献
 
-请只用虚构数据提交最小可复现表单，注明浏览器版本、预期和实际结果。不要提交真实简历、备份、带身份信息的网址或截图。使用前请阅读[数据和限制](使用说明.md#数据和限制)。
+扩展仅使用 `activeTab`、`scripting` 和 `storage` 权限，无常驻网站授权。资料保存在 Chrome 本地扩展存储中，备份为明文。网站在提交前就可能读取输入内容，包括搜索词。
+
+当前只处理主文档，暂不支持内嵌框架、文件上传、PDF 或 Office 文件。报告问题时请附上浏览器版本、预期和实际结果，只使用虚构数据。不要上传真实简历、备份或含个人信息的截图。详见[数据和限制](使用说明.md#数据和限制)。
 
 ## Development
 
@@ -57,7 +61,7 @@ npm install
 npm test
 ```
 
-`node build.cjs` regenerates the offline demo. Run it after changes to the demo, form logic or styles. `test.cjs` checks the three sample forms and changed controls. `integration.cjs` uses disposable Chrome profiles, synthetic data and an intercepted example domain. Only a temporary test copy receives permission for that domain.
+`node build.cjs` regenerates the offline demo. Run it after changes to the demo, form logic or styles. `test.cjs` checks the three sample forms and changed controls. `integration.cjs` uses disposable Chrome profiles, synthetic data and an intercepted example domain. Only a temporary test copy receives permission for that domain. `advanced.cjs` covers localized labels, Japanese essay variants, split fields, searchable lists and delayed validation.
 
 - `extension/schema.js` — label aliases and output formatting
 - `extension/data.js` — profile validation, migration, backup and mapping logic

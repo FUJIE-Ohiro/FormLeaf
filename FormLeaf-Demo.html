@@ -71,9 +71,15 @@ p{color:var(--muted)}
 #feedback{margin:12px 0 0}
 #versions{margin-bottom:12px}
 #message{overflow-wrap:anywhere}
+#message[data-state]{border-radius:7px;padding:4px 8px}
+#message[data-state="saved"]{background:var(--tint);font-weight:600}
+#message[data-state="error"]{background:#fff0e9;color:#993215;font-weight:600}
+#editor [aria-invalid="true"]{outline:2px solid #b34722;outline-offset:2px}
 .toolbar{flex-wrap:wrap}
 .rule textarea{resize:vertical}
 @media(max-width:580px){.grid{grid-template-columns:1fr}.box{padding:16px}}
+.fieldInfo{display:block;color:var(--muted);margin-top:3px}
+.fillIssue{padding:8px 0;color:#8a4314;border-top:1px solid var(--line)}
 
 .demo header{padding:16px max(5%,calc(50% - 560px))}
 .demo main{margin:32px auto;padding:0 20px;max-width:1160px}
@@ -101,7 +107,7 @@ p{color:var(--muted)}
 <div class="stage"><section class="box"><div class="formTitle"><h2 id="formName"></h2><span class="badge">模拟页面</span></div>
 <form id="target" class="grid" autocomplete="off"></form></section>
 <aside class="box"><h2>填写预览</h2><div id="panel"></div></aside></div>
-<p class="notes">体验 v0.2 网站规则时，手动选一项资料，勾选“记住”并填入，再点“重置示例”。规则仅在本次演示中保留，刷新即清空。演示不联网、不提交。</p></main>
+<p class="notes">体验网站规则时，手动选一项资料，勾选“记住”并填入，再点“重置示例”。规则仅在本次演示中保留，刷新即清空。演示不联网、不提交。</p></main>
 <script>'use strict';
 // Only explicit aliases are matched. Never infer readings, translations or dates.
 const sections = [
@@ -142,13 +148,15 @@ const sections = [
   ['linkedin','LinkedIn','linkedin|linkedin profile|linkedin url|linkedin profile url','https://www.linkedin.com/in/example']
  ]],
  ['常用段落 · 每次手动勾选', [
-  ['research','研究概要','研究内容|研究方向|研究概要|研究テーマ|研究課題|research summary|research topic','研究薄膜生长条件对材料性质的影响。'],
-  ['intro','自我介绍','自我介绍|自己紹介|自己pr|自我评价|about me|personal statement','我喜欢把实验记录整理成可复用的分析工具。']
+  ['research','研究概要','研究内容|研究方向|研究概要|研究課題|research summary|research topic','研究薄膜生长条件对材料性质的影响。'],
+  ['intro','自我介绍','自我介绍|自己紹介|自我评价|about me|personal statement','我喜欢把实验记录整理成可复用的分析工具。']
  ]]
 ];
 const fields = sections.flatMap(s=>s[1]);
 const titles = Object.fromEntries(fields.map(([k,title])=>[k,title]));
 const sample = Object.fromEntries(fields.map(([k,,,v])=>[k,v]));
+const derived=[['hiraFamily','姓 · 平假名'],['hiraGiven','名 · 平假名'],['cityStreet','市区町村、街道及楼名'],['academic','院系及专业'],['affiliation','学校、院系及专业']];
+Object.assign(titles,Object.fromEntries(derived));
 const ac = {'given-name':'given','family-name':'family',name:'full',email:'email',tel:'phone','postal-code':'zip','address-level1':'region','address-level2':'city','address-line1':'line1','address-line2':'line2',organization:'company','organization-title':'job'};
 const norm = s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s＊*:：·・()（）【】[\]<>_./／\-、，,]/gu,'');
 const aliases = new Map(fields.flatMap(([key,,names])=>names.split('|').map(s=>[norm(s),key])));
@@ -157,26 +165,116 @@ function clean(s){
  .replace(/(?:\(|【|\[)?(?:必須|必填项?|必填|任意|选填|required|optional)(?:\)|】|\])?/gi,'')
  .replace(/^[\d.、\s*]+/,'').trim();
 }
-function labelKey(s) {
- const str=clean(s).replace(/[(（](?:半角英数字|半角数字|半角|ハイフンなし|ハイフン不要|不含横线|digits only|\d+\s*字以[内下])\)/gi,'');
- return aliases.get(norm(str));
+const more={
+ zip:'zip postal code|zip or postal code|郵便番号ハイフンなし',
+ phone:'お電話番号|連絡先tel|連絡先電話|携帯tel|联系电话号码',
+ city:'市区郡町村|市町村|location city',
+ line1:'その他住所1|町名以下|丁目番地',line2:'その他住所2|ビル名|apartment suite etc',
+ address:'連絡先住所|現住所全角',hiraFamily:'せい',hiraGiven:'めい',
+ academic:'学部学科専攻|学部学科|学部学科名',affiliation:'学校名学部学科等|学校名学部学科|大学名学部学科',
+ major:'discipline',school:'在籍学校名|学校院校名称',job:'职称或职务',
+ email:'邮箱确认|确认邮箱|email confirmation|メールアドレス確認|確認用メールアドレス|Eメールアドレス|电子邮箱地址',
+ gradY:'end date year',gradM:'end date month'
+};
+for(const [key,str] of Object.entries(more))for(const label of str.split('|'))aliases.set(norm(label),key);
+function plain(s){
+ return clean(s).replace(/^[\s*]*(?:(?:第|Q\.?)?\s*\d+\s*(?:[.、:)]|题)\s*)?/i,'')
+  .replace(/^(?:请您?|麻烦您)?(?:填写|输入|提供|选择)?(?:您的|你的|本人)/,'')
+  .replace(/^(?:请输入|请填写|请提供|please enter\s+)/i,'')
+  .replace(/\((?:兼作唯一用户名|登录账号|登录名|用于登录|半角英数字|半角数字|半角|全角|ハイフン(?:なし|不要)|不含横线|digits only|必須)\)/gi,'')
+  .replace(/(?:[:：]\s*|例\s*[)）:：]?\s*)\d{3}[-\s]?\d{4}\s*$/,'').trim();
 }
-const blocked=/password|passcode|secret|pin\b|cvv|cvc|credit.?card|card.?number|bank|otp|one.time|verification|captcha|passport|social.?security|national.?id|tax.?id|ssn\b|验证码|确认码|密码|证件|护照|身份[証证]|银行|卡号|口座|暗証|カード番号|マイナンバー|認証|パスワード|緊急|帰省|保護者|家族|紧急|备用|推荐人|监护人|emergency|referee|reference contact|guardian|secondary|billing|shipping/i;
+function limits(d){
+ const text=(d.label||'').normalize('NFKC');
+ const caps=[d.max,...Array.from(text.matchAll(/(\d+)\s*(?:文字|字|characters?)(?:以内|以下|まで|以内で|以内に|以内です)?/gi),m=>{
+  const rest=text.slice(m.index+m[0].length);
+  return /^\s*(?:以上|起|を超え)/.test(rest)?0:Number(m[1]);
+ })].filter(n=>n>0);
+ const min=Number(text.match(/(\d+)\s*[-~〜–至]\s*\d+\s*(?:文字|字|characters?)/i)?.[1]||text.match(/(\d+)\s*(?:文字|字)\s*(?:以上|起)/)?.[1]||0);
+ return {max:caps.length?Math.min(...caps):0,min};
+}
+function essayTopic(label){
+ const t=norm(plain(label)
+  .replace(/\d+\s*[-~〜–至]\s*(?=\d+)/g,'')
+  .replace(/(?:全角|半角)?\s*\d+\s*(?:文字|字|characters?)\s*(?:以内|以下|まで|以上)?/gi,'')
+  .replace(/\(\s*\)|【\s*】|\[\s*\]/g,'').trim()
+  .replace(/(?:を|について)?(?:ご)?(?:記入|入力|教えて|お書き|お答え|述べて|書いて)(?:して)?ください[。.]?$/,'')
+  .replace(/について(?:教えてください)?[。.]?$/,'').replace(/^(?:あなたの|あなたが)/,'').replace(/[。?？]/g,''));
+ if(/^(?:自己pr|お問い合わせ内容自己pr|自己アピール|セールスポイント|強み|个人优势|自我推销|personalstrengths?)$/.test(t))return 'pr';
+ if(/^(?:ガクチカ|学生時代に(?:最も|一番|特に)?(?:力を入れたこと|注力したこと|頑張ったこと)|学生時代に力を入れた経験)$/.test(t))return 'gaku';
+ if(/^(?:研究テーマ名?|研究題目|修士論文のテーマ|研究题目|researchtitle)$/.test(t))return 'theme';
+ if(/^(?:研究内容|研究概要|研究方向|研究課題|researchsummary)$/.test(t))return 'research';
+ if(/^(?:自己紹介|自我介绍|aboutme)$/.test(t))return 'intro';
+ return t;
+}
+function matchAnswer(d,profile,match){
+ if(!d.label||d.part||match.reason==='标注冲突')return;
+ const topic=essayTopic(d.label);
+ if(!topic)return;
+ const long=['pr','gaku','theme','intro','research'].includes(topic);
+ if(match.key&&!long)return;
+ const {max,min}=limits(d);
+ const options=[];
+ for(const {label,id,value} of profile.custom||[]){
+  const names=label.split('|').filter(s=>essayTopic(s)===topic);
+  if(!names.length)continue;
+  const caps=names.map(label=>limits({label}).max).filter(Boolean);
+  options.push({id,n:value.length,cap:caps.length?Math.min(...caps):0});
+ }
+ if(!options.length)return;
+ if(['research','intro'].includes(topic)&&profile[topic])options.push({id:topic,n:profile[topic].length,cap:0});
+ const fit=options.filter(o=>(!max||o.n<=max)&&o.n>=min);
+ if(!fit.length){match.key='';match.reason='没有符合字数限制的版本';return}
+ // Prefer the requested variant, then a fitting draft closest to the limit.
+ const score=o=>max?(o.cap===max?3:(!o.cap||o.cap<=max)?2:1):(!o.cap?2:1);
+ fit.sort((a,b)=>score(b)-score(a)||(max?b.n-a.n:a.n-b.n));
+ if(fit.length>1&&score(fit[0])===score(fit[1])&&(!max||fit[0].n===fit[1].n)){
+  match.key='';match.reason='多个候选，请选择版本';return;
+ }
+ match.key=fit[0].id;match.reason='已匹配资料';
+}
+function labelKey(s) {
+ const key=aliases.get(norm(plain(s)));
+ if(key)return key;
+ const topic=essayTopic(s);
+ if(['intro','research'].includes(topic))return topic;
+}
+const blocked=/password|passcode|secret|pin\b|cvv|cvc|credit.?card|card.?number|bank|otp|one.time|verification|captcha|passport|social.?security|national.?id|tax.?id|ssn\b|验证码|确认码|密码|证件|护照|身份[証证]|银行|卡号|口座|暗証|カード番号|マイナンバー|認証|パスワード|緊急|帰省|保護者|家族|紧急|备用|推荐人|监护人|emergency|referee|reference contact|guardian|secondary|billing|shipping|税号|发票|ホテル|入住联系人|cc-(?:name|number|exp|csc)|クレジット/i;
 function identify(d){
- if(d.partial||blocked.test([d.label,d.name,d.id,d.hint,d.auto,d.context,d.guard].join(' ')))return null;
- const label=clean(d.label), native=ac[d.auto];
+ if(d.partial||d.login||blocked.test([d.label,d.name,d.id,d.hint,d.auto,d.context,d.guard].join(' ')))return null;
+ const label=plain(d.label),native=Object.hasOwn(ac,d.auto)?ac[d.auto]:null;
  let key=labelKey(label);
+ if(/^enddate(year|month)$/i.test(norm(label))&&!d.education)return {key:'',reason:'请核对日期用途'};
+ const hint=labelKey(d.hint),name=labelKey(d.name)||labelKey(d.id);
+ const zipEvidence=hint==='zip'||name==='zip'||/^〒|^郵便番号/.test(plain(d.hint));
+ if(zipEvidence&&(!key||key==='address'))key='zip';
+ if(!key&&/^(?:確認のためもう一度|再入力|確認用)/.test(label)&&(d.type==='email'||/mail/i.test(d.name)||d.emailConfirm))key='email';
+ if(!key&&/^(?:单位名称|所在单位|工作单位)$/.test(norm(label)))return {key:'school',reason:'需核对单位'};
+ if(!key&&!label&&/^street$/i.test(d.name)&&/丁目|番地/.test(d.hint))key='cityStreet';
+ if(!key&&!label&&/^pref(?:ecture)?\d*$/i.test(d.name))key='region';
+ if(!key&&!label&&/^(?:kakunin|confirm)[_-]?mail$/i.test(d.name))key='email';
  if(d.part && ['phone','zip'].includes(d.groupKey)) key=d.groupKey;
- if(!key && !label) key=labelKey(d.hint)||native||labelKey(d.name)||labelKey(d.id)||({email:'email',tel:'phone'}[d.type]);
+ if(!key&&!label)key=hint||native||name||({email:'email',tel:'phone'}[d.type]);
+ if(!key&&label&&name&&['zip','phone','email'].includes(name)&&label.length<8&&!/確認|联系|电话|メール/.test(label))return {key:'',reason:'请核对题目'};
  if(!key)return {key:'',reason:'未匹配'};
  if(/^[\x00-\x7F]+$/.test(label||d.lang||'') && ((label&&/[a-z]/i.test(label))||(!label&&/^en/i.test(d.lang)))){
   key=({given:'romanGiven',family:'romanFamily',full:'roman'})[key]||key;
  }
  if(native && native!==key && !({roman:'full',romanFamily:'family',romanGiven:'given',sei:'family',mei:'given',kana:'full',hira:'full'}[key]===native)) return {key:'',reason:'标注冲突'};
- return {key,reason:d.part?'分栏':label?'题目匹配':'网页属性'};
+ const clearHint=hint===key&&['family','given','sei','mei','email','zip'].includes(key);
+ return {key,reason:d.part?'分栏':label||clearHint?'题目匹配':'网页属性'};
 }
 function propose(d,key,p){
  let v=String(p[key]||'').trim();
+ if(key==='hiraFamily'||key==='hiraGiven'){
+  const parts=(p.hira||'').trim().split(/\s+/);
+  if(parts.length===2)v=parts[key==='hiraFamily'?0:1];
+ }
+ if(key==='cityStreet'&&p.city&&p.line1)v=p.city+p.line1+(p.line2?' '+p.line2:'');
+ if(key==='academic'||key==='affiliation'){
+  const parts=key==='academic'?[p.dept,p.major]:[p.school,p.dept,p.major];
+  if(parts.every(Boolean))v=parts.join(' ');
+ }
  const date=String(p.grad||'').match(/^(\d{4})-(0[1-9]|1[0-2])$/);
  if(key==='gradY'&&date)v=date[1];
  if(key==='gradM'&&date)v=date[2];
@@ -184,11 +282,17 @@ function propose(d,key,p){
  if(d.part){
   if(d.groupKey!==key)return {error:'请手动填写分栏'};
   const digits=v.normalize('NFKC').replace(/[-\s()]/g,'');
-  const sizes=d.sizes;
+  let sizes=d.sizes;
+  if(d.flex){
+   const parts=v.normalize('NFKC').trim().split(/[-\s()]+/).map(x=>x.length);
+   const layout=parts.length===3?parts:digits.length===11?[3,4,4]:[];
+   if(!['3-4-4','2-4-4','3-3-4','4-2-4'].includes(layout.join('-'))||layout.some((n,i)=>sizes[i]>0&&n>sizes[i]))return {error:'请核对电话分段'};
+   sizes=layout;
+  }
   if(!/^\d+$/.test(digits)||digits.length!==sizes.reduce((a,b)=>a+b,0))return {error:'分段长度不符'};
   const start=sizes.slice(0,d.part-1).reduce((a,b)=>a+b,0);
   v=digits.slice(start,start+sizes[d.part-1]);
- }else if(['zip','phone'].includes(key)&&(/ハイフン(なし|不要)|半角数字|不含横线|digits only/i.test(d.label+' '+d.hint)||d.type==='number'||(d.max>0&&v.length>d.max))){
+ }else if(['zip','phone'].includes(key)&&(/ハイフン(なし|不要)|半角数字|不含横线|digits only/i.test(d.label+' '+d.hint)||d.type==='number'||/\\d|\[0-9\]/.test(d.pattern||'')&&!/[-ー]/.test((d.pattern||'').replaceAll('[0-9]',''))||/^\d{3,}$|[:：]\d{7}$/.test(d.hint||'')||(d.max>0&&v.length>d.max))){
   v=v.normalize('NFKC').replace(/[-\s()]/g,'');
  }
  if(d.type==='month'&&(!date||key!=='grad'))return {error:'需要年月'};
@@ -206,7 +310,8 @@ function propose(d,key,p){
   if(opts.length!==1)return {error:'选项不唯一或不存在'};
   return {value:opts[0].value,display:opts[0].text};
  }
- if(d.max>0&&v.length>d.max)return {error:'超过字数限制'};
+ const {max,min}=limits(d);
+ if(max&&v.length>max||v.length<min)return {error:'不符合字数限制（当前 '+v.length+' 字）'};
  if(d.type!=='textarea'&&/[\r\n]/.test(v))return {error:'需要多行文本框'};
  return {value:v,display:v};
 }
@@ -306,7 +411,7 @@ function parseBackup(text){
  let data;
  try{data=JSON.parse(text)}catch{throw Error('无法解析 JSON')}
  shape(data,['format','version','profiles']);
- ensure(data.format==='FormLeaf'&&data.version===1,'请选择 FormLeaf v0.2 导出的备份');
+ ensure(data.format==='FormLeaf'&&data.version===1,'请选择 FormLeaf 导出的备份');
  shape(data.profiles,Object.keys(languages));
  ensure(Object.keys(data.profiles).length,'没有可导入的资料');
  return Object.fromEntries(Object.entries(data.profiles).map(([k,v])=>[k,validateProfile(v)]));
@@ -324,7 +429,7 @@ function mergeRules(old,added){
  return [...old.filter(rule=>!added.some(next=>sameRule(rule,next))),...added];
 }
 
-// Kept in the extension's isolated world. No form submission, clicks, or network.
+// Isolated world. Only a uniquely matching option in an associated listbox may be clicked.
 globalThis.FormLeafPage=(()=>{
  let records=[], url='', session='';
  const trim=s=>(s||'').replace(/\s+/g,' ').trim().slice(0,220);
@@ -336,13 +441,50 @@ globalThis.FormLeafPage=(()=>{
  }
  function labelFor(el){
   const ref=(el.getAttribute('aria-labelledby')||'').split(/\s+/).map(id=>copyText(document.getElementById(id))).filter(Boolean).join(' ');
-  const direct=ref||el.getAttribute('aria-label')||Array.from(el.labels||[]).map(copyText).filter(Boolean).join(' ');
+  const prev=el.previousElementSibling;
+  const labels=Array.from(el.labels||[]);
+  const local=labels.find(l=>l.contains(el)||l===prev||l.parentElement===el.parentElement);
+  const direct=ref||el.getAttribute('aria-label')||copyText(local)||copyText(prev?.matches('label')?prev:null)||(labels.length===1?copyText(labels[0]):'');
   if(direct)return trim(direct);
+  const cell=el.closest('td');
+  if(cell){
+   const inline=trim(Array.from(el.parentNode.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join(' '));
+   if(/^(?:市区町村|都道府県|郵便番号|番地|電話番号)$/.test(inline))return inline;
+   const left=cell.previousElementSibling;
+   if(left?.matches('th,td')&&!left.querySelector('input,select,textarea')&&copyText(left))return copyText(left);
+   if(/確認のためもう一度/.test(inline))return inline;
+  }
   const header=el.closest('tr')?.querySelector('th')||el.closest('[role=listitem]')?.querySelector('[role=heading]');
   if(header)return copyText(header);
-  const prev=el.previousElementSibling;
-  if(prev?.matches('label,span,strong,p,dt,div')&&!prev.querySelector('input,textarea,select'))return copyText(prev);
+  if(prev?.matches('span,strong,p,dt,div')&&!prev.querySelector('input,textarea,select'))return copyText(prev);
   return '';
+ }
+ const canon=s=>trim(s).normalize('NFKC').toLowerCase();
+ function comboRoot(el){
+  const local=el.closest('[class*="-control"],[data-combobox]')||el.parentElement?.parentElement;
+  return local?.querySelectorAll('input:not([type=hidden])').length===1?local:el.parentElement;
+ }
+ function selectedText(el){
+  const root=comboRoot(el);
+  const selected=root?.querySelector('[class*="single-value"],[class*="singleValue"],[class*="single_value"],[data-selected-label]');
+  return selected?trim(selected.textContent):'';
+ }
+ function splitGroup(el,label,context){
+  if(!['text','number','tel'].includes(el.type))return;
+  const scope=el.closest('fieldset,[role=group],tr')||el.parentElement;
+  const head=(context||label||copyText(scope.querySelector('label'))).normalize('NFKC').replace(/必須|必填|任意|[＊*:\s]/g,'');
+  const kind=/^(郵便番号|邮编|邮政编码|postalcode|zipcode)[12]?$/i.test(head)?'zip':
+    /^(お?電話番号|携帯電話番号|手机号码|手机号|联系电话|phonenumber)[123]?$/i.test(head)?'phone':'';
+  if(!kind)return;
+  const parts=[...scope.querySelectorAll('input')].filter(e=>['text','tel','number'].includes(e.type)&&visible(e));
+  if(!parts.includes(el)||parts.length!==(kind==='zip'?2:3))return;
+  const sizes=parts.map(e=>e.maxLength>0?e.maxLength:/^\d{2,4}$/.test(e.placeholder)?e.placeholder.length:-1);
+  if(kind==='zip'){
+   if(!sizes.every((x,i)=>x===-1||x===[3,4][i]))return;
+   sizes.splice(0,2,3,4);
+  }
+  const flex=kind==='phone'&&!['3-4-4','2-4-4','3-3-4','4-2-4'].includes(sizes.join('-'));
+  return {parts,props:{part:parts.indexOf(el)+1,groupKey:kind,sizes,flex,label:head.replace(/\d$/,'')+' '+(parts.indexOf(el)+1)+'/'+parts.length}};
  }
  function visible(el){
   if(!el.isConnected||el.matches(':disabled,[readonly],[aria-readonly=true],[aria-disabled=true]')||el.closest('[hidden],[inert],[aria-hidden=true]'))return false;
@@ -355,7 +497,7 @@ globalThis.FormLeafPage=(()=>{
   return true;
  }
  const promptOpt=s=>/^(?:[-—\s]*|(?:please )?(?:select|choose)(?: an? (?:option|item))?\.{0,3}|请选择.*|選択してください|未選択|選択)$/i.test(s.trim());
- function describe(el){
+ function describe(el,rec){
   const type=el.tagName==='SELECT'?'select':el.type;
   if(!['text','tel','url','email','number','month','textarea','select'].includes(type)||el.multiple||!visible(el))return;
   if(type==='select'){
@@ -365,56 +507,143 @@ globalThis.FormLeafPage=(()=>{
   const label=labelFor(el),parent=el.closest('fieldset,[role=group],tr');
   const guard=[...el.parentElement.closest('fieldset,section,[role=group]')?.querySelectorAll(':scope > legend,:scope > h2,:scope > h3,:scope > [role=heading]')||[]].map(copyText).join(' ');
   const context=copyText(parent?.querySelector(':scope > legend,:scope > th,:scope > [role=heading]'));
-  const d={type,label,context,id:trim(el.id),name:trim(el.name),hint:trim(el.placeholder),max:el.maxLength||-1,
+  const combo=el.matches('input[role=combobox],input[aria-autocomplete=list],input[aria-haspopup=listbox]')||
+   (el.tagName==='INPUT'&&!!el.closest('[role=combobox]'));
+  if(combo&&(selectedText(el)||el.closest('[aria-multiselectable=true]')||comboRoot(el)?.querySelector('[class*="multi-value"],[class*="multiValue"]')))return;
+  const login=!!el.form?.querySelector('input[type=password]')&&el.form.querySelectorAll('input:not([type=hidden]):not([type=submit])').length<=4;
+  const emailConfirm=/確認のためもう一度/.test(label)&&/メールアドレス/.test(el.closest('tr')?.previousElementSibling?.innerText||'');
+  const education=/end date (year|month)/i.test(label)&&(
+   /education|学歴|教育经历/i.test(guard+' '+context)||
+   !!el.closest('[class^="education-"],[class*=" education-"],[data-section="education"]'));
+  const d={type,label,context,combo,login,emailConfirm,education,id:trim(el.id),name:trim(el.name),hint:trim(el.placeholder),max:el.maxLength??-1,
     auto:(el.autocomplete||'').toLowerCase().split(/\s+/).pop(),lang:el.closest('[lang]')?.lang||'',
     guard,pattern:el.getAttribute('pattern')||'',min:el.min||'',upper:el.max||''};
   if(type==='select') d.options=Array.from(el.options).filter(o=>o.value&&!o.disabled&&!o.hidden&&!o.closest('optgroup[disabled]')).map(o=>({value:o.value,text:trim(o.label)}));
-  if(['text','tel'].includes(type)){
-   const group=el.closest('fieldset,[role=group],tr')||el.parentElement;
-   const parts=Array.from(group.querySelectorAll('input')).filter(e=>['text','tel'].includes(e.type)&&visible(e));
-   const sizes=parts.map(e=>e.maxLength), heading=context||label||copyText(group.querySelector('label'));
-   const groupKey=/^(?:郵便番号|邮编|邮政编码|postal code|zip code)[\s*：:]*$/i.test(heading)?'zip':/^(?:電話番号|携帯電話番号|手机号码|手机号|联系电话|phone number)[\s*：:]*$/i.test(heading)?'phone':'';
-   const format=sizes.join('-');
-   if(groupKey&&(groupKey==='zip'?format==='3-4':['3-4-4','2-4-4','3-3-4'].includes(format))&&parts.includes(el)){
-    d.part=parts.indexOf(el)+1;d.groupKey=groupKey;d.sizes=sizes;d.label=heading+' '+d.part+'/'+sizes.length;
-   }
+  const group=splitGroup(el,label,context);
+  if(group){
+   Object.assign(d,group.props);
+   if(rec)rec.parts=group.parts;
   }
   return d;
  }
  function scan(root=document){
   records=[]; url=location.href;session=crypto.randomUUID();
   for(const el of root.querySelectorAll('input,textarea,select')){
-   const d=describe(el);
-   if(d)records.push({el,d});
+   const rec={el};rec.d=describe(el,rec);
+   if(rec.d)records.push(rec);
   }
-  return {session,site:location.host,items:records.map(({d,el},index)=>{
-   const out={...d,index};
-   if(d.part){
-    const group=el.closest('fieldset,[role=group],tr')||el.parentElement;
-    out.partial=Array.from(group.querySelectorAll('input')).some(e=>['text','tel'].includes(e.type)&&visible(e)&&e.value!=='');
-   }
-   return out;
-  })};
+  return {session,site:location.host,items:records.map(({d,parts},index)=>({
+   ...d,index,partial:!!parts?.some(e=>e.value!=='')
+  }))};
  }
- function apply(token,changes){
-  const result={written:0,skipped:0,applied:[]};
-  for(const {index,value} of changes){
-   const rec=records[index];
-   if(!rec||session!==token||location.href!==url||!value||JSON.stringify(describe(rec.el))!==JSON.stringify(rec.d)){result.skipped++;continue}
+ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ function setValue(el,value){
+  const setter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value')?.set;
+  if(!setter)return false;
+  setter.call(el,value);
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+  el.dispatchEvent(new Event('change',{bubbles:true}));
+  return true;
+ }
+ function menu(el){
+  const owner=el.parentElement.closest('[role=combobox]')||el;
+  for(const source of new Set([el,owner])){
+   for(const id of (source.getAttribute('aria-controls')||source.getAttribute('aria-owns')||'').split(/\s+/)){
+    const box=id&&document.getElementById(id);
+    if(box&&box.matches('[role=listbox]')&&visible(box))return box;
+   }
+  }
+  const local=comboRoot(el)?.querySelectorAll('[role=listbox]');
+  if(local?.length===1&&visible(local[0]))return local[0];
+ }
+ async function choose(el,value,current){
+  // Text left in a search field alone is not evidence of a selection.
+  el.focus({preventScroll:true});
+  if(el.value||!current())return;
+  let typed=false,clicked=false,edited=false;
+  const changed=e=>{if(e.isTrusted)edited=true};
+  el.addEventListener('input',changed);
+  try{
+   const initial=menu(el);
+   if(!initial||!Array.from(initial.querySelectorAll('[role=option]')).some(o=>canon(o.textContent)===canon(value))){
+    if(el.readOnly||!setValue(el,value))return;
+    typed=true;
+   }
+   for(let i=0;i<12;i++){
+    await sleep(100);
+    if(!current()||edited||!visible(el)||selectedText(el)||el.value&&el.value!==value)return;
+    const box=menu(el);
+    if(!box||box.matches('[aria-busy=true],[aria-multiselectable=true]'))continue;
+    const exact=()=>Array.from(box.querySelectorAll('[role=option]')).filter(o=>visible(o)&&canon(o.textContent)===canon(value));
+    const options=exact();
+    if(options.length!==1)continue;
+    const option=options[0];
+    if(option.closest('a,button,input,label,[aria-disabled=true]')||option.querySelector('a,input,button,select,textarea'))return;
+    await sleep(100);
+    if(!current()||edited||!visible(el)||selectedText(el)||menu(el)!==box||box.matches('[aria-busy=true],[aria-multiselectable=true]')||
+       exact().length!==1||exact()[0]!==option||el.value&&el.value!==value||
+       option.closest('a,button,input,label,[aria-disabled=true]')||option.querySelector('a,input,button,select,textarea'))return;
+    clicked=true;
+    option.click();
+    return {box,option};
+   }
+  }finally{
+   el.removeEventListener('input',changed);
+   if(typed&&!clicked&&!edited&&current()&&visible(el)&&el.value===value&&!selectedText(el))setValue(el,'');
+  }
+ }
+ function retained(rec,value,choice){
+  const {el,d}=rec;
+  if(!visible(el)||el.matches(':invalid,[aria-invalid=true]'))return false;
+  if(!d.combo)return el.value===value;
+  if(!choice)return false;
+  if(canon(selectedText(el))===canon(value))return true;
+  const {box,option}=choice;
+  return box.isConnected&&box.contains(option)&&option.getAttribute('aria-selected')==='true'&&
+   canon(option.textContent)===canon(value)&&canon(el.value)===canon(value)&&el.getAttribute('aria-expanded')==='false';
+ }
+ async function apply(token,changes){
+  const current=()=>token===session&&location.href===url;
+  const scope=records;
+  const results=new Map(),failures=new Map(),values=new Map(changes.map(c=>[c.index,c.value]));
+  const byElement=new Map(scope.map((rec,i)=>[rec.el,i]));
+  const reject=(i,why)=>failures.set(i,why);
+  const allowed=(rec,value)=>{
+   if(!rec||!current()||!value||JSON.stringify(describe(rec.el))!==JSON.stringify(rec.d))return false;
    const {el,d}=rec;
-   if(d.type==='select'&&d.options.filter(o=>o.value===value).length!==1){result.skipped++;continue}
+   if(d.type==='select'&&d.options.filter(o=>o.value===value).length!==1)return false;
    const check=el.cloneNode(true);
    check.removeAttribute('name');check.removeAttribute('form');check.value=value;
-   if(check.value!==value||!check.validity.valid||(d.max>0&&value.length>d.max)){result.skipped++;continue}
-   const set=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value')?.set;
-   if(!set){result.skipped++;continue}
-   set.call(el,value);
-   el.dispatchEvent(new Event('input',{bubbles:true}));
-   el.dispatchEvent(new Event('change',{bubbles:true}));
-   if(el.isConnected&&el.value===value){result.written++;result.applied.push(index)}else result.skipped++;
+   return check.value===value&&check.validity.valid&&(d.max<0||value.length<=d.max);
+  };
+  // Never intentionally fill only part of a split number.
+  for(const {index} of changes){
+   const parts=scope[index]?.parts;
+   if(parts&&!parts.every(el=>allowed(scope[byElement.get(el)],values.get(byElement.get(el)))))reject(index,'分栏未选全、已修改或格式不符');
   }
-  records=[];
-  return result;
+  for(const {index,value} of changes){
+   if(failures.has(index))continue;
+   const rec=scope[index];
+   try{
+    if(!allowed(rec,value)){reject(index,'页面已变化或格式不符');continue}
+    if(rec.d.combo){
+     const choice=await choose(rec.el,value,current);
+     if(!choice){reject(index,'未确认选项，请在网页中手动选择');continue}
+     results.set(index,choice);
+    }else if(setValue(rec.el,value))results.set(index,null);
+    else reject(index,'网站不支持写入');
+   }catch{reject(index,'请在网页中检查此项')}
+  }
+  if(results.size)await sleep(500);
+  const applied=[];
+  for(const [index,choice] of results){
+   const rec=scope[index];
+   if(current()&&retained(rec,values.get(index),choice))applied.push(index);
+   else reject(index,rec.d.combo?'选项未确认，请手动选择':'网页未保留有效值，请检查');
+  }
+  if(token===session)records=[];
+  return {written:applied.length,skipped:changes.length-applied.length,applied,
+   failures:Array.from(failures,([index,reason])=>({index,reason}))};
  }
  return {scan,apply};
 })();
@@ -434,7 +663,8 @@ function showPlan(host,snapshot,profile,onFill,onRefresh){
   values[key]=value;
   return [key,label.split('|')[0].trim()];
  });
- const groups=choices.length?[...sections,['我的资料',choices]]:sections;
+ const groups=[...sections,['组合字段',derived]];
+ if(choices.length)groups.push(['我的资料',choices]);
  const title=make('strong'),status=make('div','status'),refresh=make('button','soft','重新识别'),fill=make('button','primary');
  refresh.onclick=onRefresh;
  top.append(title,status);bottom.append(refresh,fill);
@@ -449,10 +679,7 @@ function showPlan(host,snapshot,profile,onFill,onRefresh){
  for(const d of snapshot.items){
   const match=identify(d);
   if(!match)continue;
-  if(!match.key&&match.reason==='未匹配'&&d.label&&!d.part){
-   const i=custom.findIndex(rule=>rule.label.split('|').some(s=>norm(clean(s))===norm(clean(d.label))));
-   if(i>=0)match.key=choices[i][0];
-  }
+  matchAnswer(d,profile,match);
   const mapping=mappingFor(snapshot,d);
   const remembered=mapping&&profile.rules?.find(rule=>sameRule(rule,mapping));
   if(remembered){match.key=remembered.key;match.reason='网站规则'}
@@ -468,6 +695,7 @@ function showPlan(host,snapshot,profile,onFill,onRefresh){
    pick.append(grp);
   }
   pick.value=match.key;
+  const detail=make('small','fieldInfo');
   const note=make('label','remember'),remember=make('input');
   remember.type='checkbox';remember.setAttribute('aria-label','记住此网站的对应关系');
   note.append(remember,document.createTextNode('记住此网站的对应关系'));
@@ -480,8 +708,14 @@ function showPlan(host,snapshot,profile,onFill,onRefresh){
    r.value=v.value;
    output.textContent=v.error||v.display;
    output.classList.toggle('dim',!!v.error);
+   const text=d.type==='textarea'||key.startsWith('extra')||['intro','research'].includes(key);
+   const cap=limits(d).max;
+   detail.textContent=d.combo?'搜索选择 · 仅尝试唯一同名选项，请勾选':text&&v.value?
+    (v.display.length+' 字'+(cap?' / 上限 '+cap+' 字':'')+' · 请核对正文'):
+    d.part?'分栏请整组勾选':match.reason==='需核对单位'?'请确认这里填写学校还是公司':'';
+   detail.hidden=!detail.textContent;
    check.disabled=!!v.error;
-   check.checked=!v.error&&(!auto||(!remembered&&!key.startsWith('extra')&&!['intro','research','company','job','degree','address'].includes(key)&&match.reason!=='网页属性'&&d.type!=='textarea'));
+   check.checked=!v.error&&(!auto||(!d.combo&&!remembered&&!key.startsWith('extra')&&!['intro','research','company','job','degree','address','cityStreet'].includes(key)&&!['网页属性','需核对单位','已匹配资料'].includes(match.reason)&&d.type!=='textarea'));
    remember.checked=false;remember.disabled=!check.checked;
    note.hidden=auto||!mapping||!!v.error||remembered?.key===key;
    badge.hidden=!remembered||remembered.key!==key;
@@ -490,23 +724,28 @@ function showPlan(host,snapshot,profile,onFill,onRefresh){
   }
   pick.onchange=()=>paint(false);
   check.onchange=()=>{row.classList.toggle('chosen',check.checked);remember.disabled=!check.checked;if(!check.checked)remember.checked=false;update()};
-  line.append(label,pick);body.append(line,output,badge,note);row.append(check,body);list.append(row);
+  line.append(label,pick);body.append(line,output,detail,badge,note);row.append(check,body);list.append(row);
   paint(true);
  }
  if(!rows.length)list.append(make('p','empty','未找到可填写的空栏。已填内容、只读项和受保护的字段会跳过。'));
  update();
  fill.onclick=async()=>{
   const changes=rows.filter(r=>r.check.checked&&r.value).map(({index,value})=>({index,value}));
-  fill.disabled=true;refresh.disabled=true;
+  fill.disabled=true;refresh.disabled=true;list.inert=true;
+  fill.textContent='正在核对…';status.textContent='请保持弹窗打开，等待网页保留填写结果。';
   try{
    const rules=rows.filter(r=>r.check.checked&&r.mapping&&r.remember.checked)
      .map(r=>({index:r.index,rule:{...r.mapping,key:r.pick.value}}));
    const result=await onFill(snapshot.session,changes,rules);
    title.textContent='已写入 '+result.written+' 项'+(result.skipped?' · 跳过 '+result.skipped+' 项':'');
-   status.textContent=result.skipped?'部分字段已变化或格式不符，请在网页上核对。':'请核对页面中的实际内容，确认后自行提交。';
+   status.textContent=result.skipped?'以下项目未能确认，请在网页上核对。':'请核对页面中的实际内容，确认后自行提交。';
    if(result.saved)status.textContent+=' 已记住 '+result.saved+' 条规则。';
    if(result.warning)status.textContent+=result.warning;
-   list.replaceChildren();fill.remove();
+   list.replaceChildren();list.inert=false;fill.remove();
+   for(const failure of result.failures||[]){
+    const d=snapshot.items[failure.index];
+    list.append(make('div','fillIssue',(d.label||d.hint||d.name||'空栏')+' · '+failure.reason));
+   }
   }catch{
    title.textContent='页面已变化';status.textContent='请重新识别并核对页面。';fill.remove();
   }finally{refresh.disabled=false}
@@ -568,8 +807,8 @@ function refresh(){
  const controls=[...target.querySelectorAll('input,textarea,select')];
  const old=controls.map(c=>c.value);
  const profile={...sample,...demos[scene][3],rules:memories[scene],custom:[{id:'extra-example',label:'个人特长 | 特技 | Special skills',kind:'text',value:'Piano'}]};
- showPlan($('#panel'),snap,profile,(t,c,rules)=>{
-  const result=FormLeafPage.apply(t,c);
+ showPlan($('#panel'),snap,profile,async(t,c,rules)=>{
+  const result=await FormLeafPage.apply(t,c);
   const applied=rules.filter(r=>result.applied.includes(r.index)).map(r=>r.rule);
   memories[scene]=mergeRules(memories[scene],applied);
   result.saved=applied.length;

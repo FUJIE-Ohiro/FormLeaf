@@ -35,6 +35,33 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  assert.equal(await p.locator('.rule textarea').inputValue(),'料理');
  assert.equal(await p.evaluate(async()=>(await chrome.storage.local.get('profiles')).profiles.zh.full),'示例 姓名');
  console.log('Loaded extension, migrated v0.1, isolated profiles, selective import, cancellation, invalid input and backup round trip OK');
+ // Chrome reorders stored keys even for nested records. Exercise repeated writes without reloading.
+ for(const answer of ['一回目','二回目','三回目']){
+  await p.fill('.rule textarea',answer);
+  await p.click('#save');
+  await p.locator('#message[data-state="saved"]').waitFor();
+  assert.equal(await p.evaluate(async()=>(await chrome.storage.local.get('profiles')).profiles.ja.custom[0].value),answer);
+ }
+ await p.reload();await p.locator('.rule textarea').waitFor();
+ assert.equal(await p.inputValue('.rule textarea'),'三回目');
+ await p.fill('[name=email]','invalid');await p.click('#save');
+ await p.getByText(/未保存.*邮箱格式/).waitFor();
+ assert.equal(await p.evaluate(()=>document.activeElement.name),'email');
+ await p.fill('[name=email]','okay@example.com');
+ await p.getByText('添加自定义资料',{exact:false}).click();await p.click('#save');
+ await p.getByText(/未保存.*名称不能为空/).waitFor();
+ await p.locator('.rule button').last().click();
+ await p.click('#save');await p.locator('#message[data-state="saved"]').waitFor();
+ await p.evaluate(async()=>{
+  const {profiles}=await chrome.storage.local.get('profiles');
+  profiles.ja.full='其他窗口';await chrome.storage.local.set({profiles});
+ });
+ await p.fill('[name=full]','本窗口');await p.click('#save');
+ await p.getByText(/未保存.*资料或规则已变化/).waitFor();
+ assert.equal(await p.evaluate(async()=>(await chrome.storage.local.get('profiles')).profiles.ja.full),'其他窗口');
+ assert.equal(await p.inputValue('[name=full]'),'本窗口');
+ p.once('dialog',dialog=>dialog.accept());
+ console.log('Repeated saves after import, reload, invalid fields and genuine conflict detection OK');
  await p.goto(base+'popup.html');await p.locator('#origin select').waitFor();
  console.log('Restricted page:',await p.locator('body').innerText());
  await dev.send('Extensions.uninstall',{id});
